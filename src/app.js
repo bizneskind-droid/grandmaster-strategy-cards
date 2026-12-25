@@ -15,7 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const BIO_HANDOFF = 0.46;
 const BIO_FLIP_LIFT = 1.055;
 const BIO_ANIM_MS = 760;
-const SWIPE_SPRING_OMEGA = 10.6;
+const SWIPE_SPRING_OMEGA = 9.6;
 
 class ChessCardsApp {
   constructor() {
@@ -25,8 +25,11 @@ class ChessCardsApp {
     this.audio = new TactileAudio();
     this._rafId = null;
     this._parallaxRafId = null;
+    this._parallaxScrollY = 0;
+    this._parallaxLastTime = performance.now();
     this._lastTickTime = performance.now();
     this._tick = this._tick.bind(this);
+    this._parallaxTick = this._parallaxTick.bind(this);
     this._transitionLockUntil = 0;
 
     // Single-progress driven Card <-> Biography 3D flip-and-expand choreography (0 = Card, 1 = Bio)
@@ -309,8 +312,7 @@ class ChessCardsApp {
     });
   }
 
-  _updateBioParallax() {
-    const scrollY = this.bioView.scrollTop || 0;
+  _renderBioParallax(scrollY = this._parallaxScrollY) {
     const entryOffset = (1 - smoothstep(0.68, 1.0, this.bioProgress)) * 36;
     for (let i = 0; i < this._parallaxItems.length; i++) {
       const item = this._parallaxItems[i];
@@ -320,12 +322,41 @@ class ChessCardsApp {
     }
   }
 
-  _scheduleBioParallax() {
-    if (this._parallaxRafId !== null) return;
-    this._parallaxRafId = requestAnimationFrame(() => {
+  _stopBioParallax() {
+    if (this._parallaxRafId !== null) {
+      cancelAnimationFrame(this._parallaxRafId);
       this._parallaxRafId = null;
-      this._updateBioParallax();
-    });
+    }
+  }
+
+  _wakeBioParallax() {
+    if (this._parallaxRafId === null) {
+      this._parallaxLastTime = performance.now();
+      this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
+    }
+  }
+
+  _parallaxTick(now) {
+    this._parallaxRafId = null;
+    if (this.bioProgress < 0.999) {
+      return;
+    }
+    const ts = now || performance.now();
+    const dt = clamp((ts - this._parallaxLastTime) / 1000, 0.001, 0.05);
+    this._parallaxLastTime = ts;
+
+    const targetScrollY = this.bioView.scrollTop || 0;
+    const ease = 1 - Math.exp(-11 * dt);
+    this._parallaxScrollY += (targetScrollY - this._parallaxScrollY) * ease;
+
+    if (Math.abs(targetScrollY - this._parallaxScrollY) < 0.08) {
+      this._parallaxScrollY = targetScrollY;
+      this._renderBioParallax(this._parallaxScrollY);
+      return;
+    }
+
+    this._renderBioParallax(this._parallaxScrollY);
+    this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
   }
 
   _buildRail() {
@@ -434,6 +465,8 @@ class ChessCardsApp {
 
     if (prog <= 0.0005) {
       // Settled on Card Stage
+      this._stopBioParallax();
+      this._parallaxScrollY = 0;
       this.appShell.dataset.view = 'card';
       this.cardStage.setAttribute('aria-hidden', 'false');
       this.bioView.setAttribute('aria-hidden', 'true');
@@ -454,7 +487,8 @@ class ChessCardsApp {
       this.bioView.style.cssText = '';
       this.bioInner.style.cssText = '';
       this._bioScrollFreeze = 0;
-      this._updateBioParallax();
+      this._parallaxScrollY = this.bioView.scrollTop || 0;
+      this._renderBioParallax(this._parallaxScrollY);
       return;
     }
 
@@ -518,7 +552,7 @@ class ChessCardsApp {
     this.bioInner.style.width = `${winW}px`;
     this.bioInner.style.opacity = textAlpha.toFixed(3);
     this.bioInner.style.transform = `translate3d(-50%, ${(textLift - this._bioScrollFreeze).toFixed(2)}px, 0)`;
-    this._updateBioParallax();
+    this._renderBioParallax(this._bioScrollFreeze);
   }
 
   setBioProgress(p) {
@@ -552,6 +586,7 @@ class ChessCardsApp {
         this._refreshCardCenter();
         this.bioView.scrollTop = 0;
         this._bioScrollFreeze = 0;
+        this._parallaxScrollY = 0;
       }
       this.view = 'bio';
       this.targetTilt.x = 0;
@@ -563,7 +598,9 @@ class ChessCardsApp {
     } else {
       if (this.bioProgress >= 0.999) {
         this._refreshCardCenter();
+        this._stopBioParallax();
         this._bioScrollFreeze = this.bioView.scrollTop || 0;
+        this._parallaxScrollY = this._bioScrollFreeze;
       }
       this.view = 'card';
     }
@@ -663,11 +700,13 @@ class ChessCardsApp {
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
 
-    // Passive scroll-linked parallax behind Biography text (zero idle rAF burn)
+    // Smooth dt-normalized damped scroll-parallax behind Biography text (stops cleanly at rest)
     this.bioView.addEventListener(
       'scroll',
       () => {
-        this._scheduleBioParallax();
+        if (this.bioProgress >= 0.999) {
+          this._wakeBioParallax();
+        }
       },
       { passive: true }
     );

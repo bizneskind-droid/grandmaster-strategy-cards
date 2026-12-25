@@ -491,8 +491,8 @@ html, body {
 
 .bio-piece {
   position: absolute;
-  fill: rgba(218, 212, 204, 0.024);
-  stroke: #d4cec6;
+  fill: rgba(214, 186, 136, 0.065);
+  stroke: rgba(218, 192, 144, 0.92);
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -500,33 +500,35 @@ html, body {
 }
 
 .bio-piece.depth-far {
-  opacity: 0.045;
+  opacity: 0.13;
   stroke-width: 1.05;
-  filter: blur(1.5px);
 }
 
 .bio-piece.depth-mid {
-  opacity: 0.072;
-  stroke-width: 1.15;
+  opacity: 0.21;
+  stroke-width: 1.35;
 }
 
 .bio-piece.depth-near {
-  opacity: 0.095;
-  stroke-width: 1.25;
+  opacity: 0.30;
+  stroke-width: 1.65;
 }
 
-/* Balanced flank distribution so central reading measure stays pure & unobstructed */
-.bp-1 { left: 15%; top: 14%; width: 64px; height: 90px; }
-.bp-2 { left: 81%; top: 48%; width: 76px; height: 112px; }
-.bp-3 { left: 19%; top: 76%; width: 70px; height: 100px; }
+/* Balanced flank distribution framing central reading measure across full 4-paragraph scroll */
+.bp-1  { left: 14%; top: 14%;  width: 66px;  height: 92px; }
+.bp-2  { left: 81%; top: 46%;  width: 78px;  height: 114px; }
+.bp-3  { left: 17%; top: 76%;  width: 72px;  height: 102px; }
+.bp-10 { left: 80%; top: 104%; width: 74px;  height: 110px; }
 
-.bp-4 { left: 83%; top: 12%; width: 114px; height: 165px; }
-.bp-5 { left: 7%;  top: 44%; width: 120px; height: 180px; }
-.bp-6 { left: 78%; top: 82%; width: 96px;  height: 134px; }
+.bp-4  { left: 83%; top: 12%;  width: 114px; height: 165px; }
+.bp-5  { left: 6%;  top: 44%;  width: 120px; height: 180px; }
+.bp-6  { left: 79%; top: 82%;  width: 98px;  height: 136px; }
+.bp-11 { left: 8%;  top: 112%; width: 108px; height: 154px; }
 
-.bp-7 { left: -2%; top: 20%; width: 174px; height: 270px; }
-.bp-8 { left: 88%; top: 60%; width: 166px; height: 245px; }
-.bp-9 { left: 2%;  top: 86%; width: 160px; height: 232px; }
+.bp-7  { left: -1%; top: 20%;  width: 174px; height: 270px; }
+.bp-8  { left: 87%; top: 60%;  width: 166px; height: 245px; }
+.bp-9  { left: 3%;  top: 86%;  width: 160px; height: 232px; }
+.bp-12 { left: 85%; top: 122%; width: 164px; height: 254px; }
 
 /* === PURE EDITORIAL MONOGRAPH TEXT === */
 .bio-inner {
@@ -647,14 +649,6 @@ html, body {
       max(260px, calc(env(safe-area-inset-bottom) + 220px));
   }
 
-  .bio-piece.depth-near {
-    opacity: 0.068;
-  }
-
-  .bio-piece.depth-mid {
-    opacity: 0.055;
-  }
-
   .bio-hero {
     margin-bottom: 34px;
   }
@@ -670,15 +664,32 @@ html, body {
     margin-bottom: 24px;
   }
 
-  .bp-1 { left: 6%;  top: 12%; width: 48px; height: 68px; }
-  .bp-2 { left: 82%; top: 44%; width: 54px; height: 80px; }
-  .bp-3 { left: 10%; top: 74%; width: 52px; height: 74px; }
+  .bp-1  { left: 6%;  top: 12%;  width: 48px;  height: 68px; }
+  .bp-2  { left: 82%; top: 44%;  width: 54px;  height: 80px; }
+  .bp-3  { left: 10%; top: 74%;  width: 52px;  height: 74px; }
+  .bp-10 { left: 78%; top: 104%; width: 54px;  height: 80px; }
 
-  .bp-4 { left: 76%; top: 10%; width: 84px; height: 122px; }
-  .bp-5 { left: -6%; top: 42%; width: 90px; height: 135px; }
-  .bp-6 { left: 74%; top: 82%; width: 74px; height: 104px; }
+  .bp-4  { left: 76%; top: 10%;  width: 84px;  height: 122px; }
+  .bp-5  { left: -6%; top: 42%;  width: 90px;  height: 135px; }
+  .bp-6  { left: 74%; top: 82%;  width: 74px;  height: 104px; }
+  .bp-11 { left: -4%; top: 112%; width: 82px;  height: 118px; }
 
-  .bp-7 { left: -12%; top: 18%; width: 126px; height: 196px; }
-  .bp-8 { left: 78%;  top: 60%; width: 120px; height: 178px; }
-  .bp-9 { left: -8%;  top: 86%; width: 118px; height: 172px; }
+  .bp-7  { left: -12%; top: 18%;  width: 126px; height: 196px; }
+  .bp-8  { left: 78%;  top: 60%;  width: 120px; height: 178px; }
+  .bp-9  { left: -8%;  top: 86%;  width: 118px; height: 172px; }
+  .bp-12 { left: 76%;  top: 122%; width: 122px; height: 188px; }
+}
+
+@media (max-width: 680px) {
+  .bio-piece.depth-far {
+    opacity: 0.10;
+  }
+
+  .bio-piece.depth-mid {
+    opacity: 0.16;
+  }
+
+  .bio-piece.depth-near {
+    opacity: 0.22;
+  }
 }

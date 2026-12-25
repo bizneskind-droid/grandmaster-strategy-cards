@@ -501,8 +501,8 @@ html, body {
 
 .bio-piece {
   position: absolute;
-  fill: rgba(218, 212, 204, 0.024);
-  stroke: #d4cec6;
+  fill: rgba(214, 186, 136, 0.065);
+  stroke: rgba(218, 192, 144, 0.92);
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -510,33 +510,35 @@ html, body {
 }
 
 .bio-piece.depth-far {
-  opacity: 0.045;
+  opacity: 0.13;
   stroke-width: 1.05;
-  filter: blur(1.5px);
 }
 
 .bio-piece.depth-mid {
-  opacity: 0.072;
-  stroke-width: 1.15;
+  opacity: 0.21;
+  stroke-width: 1.35;
 }
 
 .bio-piece.depth-near {
-  opacity: 0.095;
-  stroke-width: 1.25;
+  opacity: 0.30;
+  stroke-width: 1.65;
 }
 
-/* Balanced flank distribution so central reading measure stays pure & unobstructed */
-.bp-1 { left: 15%; top: 14%; width: 64px; height: 90px; }
-.bp-2 { left: 81%; top: 48%; width: 76px; height: 112px; }
-.bp-3 { left: 19%; top: 76%; width: 70px; height: 100px; }
+/* Balanced flank distribution framing central reading measure across full 4-paragraph scroll */
+.bp-1  { left: 14%; top: 14%;  width: 66px;  height: 92px; }
+.bp-2  { left: 81%; top: 46%;  width: 78px;  height: 114px; }
+.bp-3  { left: 17%; top: 76%;  width: 72px;  height: 102px; }
+.bp-10 { left: 80%; top: 104%; width: 74px;  height: 110px; }
 
-.bp-4 { left: 83%; top: 12%; width: 114px; height: 165px; }
-.bp-5 { left: 7%;  top: 44%; width: 120px; height: 180px; }
-.bp-6 { left: 78%; top: 82%; width: 96px;  height: 134px; }
+.bp-4  { left: 83%; top: 12%;  width: 114px; height: 165px; }
+.bp-5  { left: 6%;  top: 44%;  width: 120px; height: 180px; }
+.bp-6  { left: 79%; top: 82%;  width: 98px;  height: 136px; }
+.bp-11 { left: 8%;  top: 112%; width: 108px; height: 154px; }
 
-.bp-7 { left: -2%; top: 20%; width: 174px; height: 270px; }
-.bp-8 { left: 88%; top: 60%; width: 166px; height: 245px; }
-.bp-9 { left: 2%;  top: 86%; width: 160px; height: 232px; }
+.bp-7  { left: -1%; top: 20%;  width: 174px; height: 270px; }
+.bp-8  { left: 87%; top: 60%;  width: 166px; height: 245px; }
+.bp-9  { left: 3%;  top: 86%;  width: 160px; height: 232px; }
+.bp-12 { left: 85%; top: 122%; width: 164px; height: 254px; }
 
 /* === PURE EDITORIAL MONOGRAPH TEXT === */
 .bio-inner {
@@ -657,14 +659,6 @@ html, body {
       max(260px, calc(env(safe-area-inset-bottom) + 220px));
   }
 
-  .bio-piece.depth-near {
-    opacity: 0.068;
-  }
-
-  .bio-piece.depth-mid {
-    opacity: 0.055;
-  }
-
   .bio-hero {
     margin-bottom: 34px;
   }
@@ -680,17 +674,34 @@ html, body {
     margin-bottom: 24px;
   }
 
-  .bp-1 { left: 6%;  top: 12%; width: 48px; height: 68px; }
-  .bp-2 { left: 82%; top: 44%; width: 54px; height: 80px; }
-  .bp-3 { left: 10%; top: 74%; width: 52px; height: 74px; }
+  .bp-1  { left: 6%;  top: 12%;  width: 48px;  height: 68px; }
+  .bp-2  { left: 82%; top: 44%;  width: 54px;  height: 80px; }
+  .bp-3  { left: 10%; top: 74%;  width: 52px;  height: 74px; }
+  .bp-10 { left: 78%; top: 104%; width: 54px;  height: 80px; }
 
-  .bp-4 { left: 76%; top: 10%; width: 84px; height: 122px; }
-  .bp-5 { left: -6%; top: 42%; width: 90px; height: 135px; }
-  .bp-6 { left: 74%; top: 82%; width: 74px; height: 104px; }
+  .bp-4  { left: 76%; top: 10%;  width: 84px;  height: 122px; }
+  .bp-5  { left: -6%; top: 42%;  width: 90px;  height: 135px; }
+  .bp-6  { left: 74%; top: 82%;  width: 74px;  height: 104px; }
+  .bp-11 { left: -4%; top: 112%; width: 82px;  height: 118px; }
 
-  .bp-7 { left: -12%; top: 18%; width: 126px; height: 196px; }
-  .bp-8 { left: 78%;  top: 60%; width: 120px; height: 178px; }
-  .bp-9 { left: -8%;  top: 86%; width: 118px; height: 172px; }
+  .bp-7  { left: -12%; top: 18%;  width: 126px; height: 196px; }
+  .bp-8  { left: 78%;  top: 60%;  width: 120px; height: 178px; }
+  .bp-9  { left: -8%;  top: 86%;  width: 118px; height: 172px; }
+  .bp-12 { left: 76%;  top: 122%; width: 122px; height: 188px; }
+}
+
+@media (max-width: 680px) {
+  .bio-piece.depth-far {
+    opacity: 0.10;
+  }
+
+  .bio-piece.depth-mid {
+    opacity: 0.16;
+  }
+
+  .bio-piece.depth-near {
+    opacity: 0.22;
+  }
 }
 
 </style>
@@ -829,14 +840,17 @@ html, body {
         <svg class="bio-piece depth-far bp-1" data-speed="0.14" data-base-rot="-12" data-rot-speed="0.014" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
         <svg class="bio-piece depth-far bp-2" data-speed="0.16" data-base-rot="15" data-rot-speed="-0.016" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
         <svg class="bio-piece depth-far bp-3" data-speed="0.13" data-base-rot="9" data-rot-speed="0.012" viewBox="0 0 80 114"><use href="#piece-rook" /></svg>
+        <svg class="bio-piece depth-far bp-10" data-speed="0.15" data-base-rot="-11" data-rot-speed="0.015" viewBox="0 0 80 120"><use href="#piece-queen" /></svg>
         <!-- Mid plane -->
         <svg class="bio-piece depth-mid bp-4" data-speed="0.30" data-base-rot="-16" data-rot-speed="0.024" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
         <svg class="bio-piece depth-mid bp-5" data-speed="0.32" data-base-rot="13" data-rot-speed="-0.022" viewBox="0 0 80 120"><use href="#piece-queen" /></svg>
         <svg class="bio-piece depth-mid bp-6" data-speed="0.28" data-base-rot="-10" data-rot-speed="0.020" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
+        <svg class="bio-piece depth-mid bp-11" data-speed="0.29" data-base-rot="14" data-rot-speed="-0.021" viewBox="0 0 80 114"><use href="#piece-rook" /></svg>
         <!-- Near plane -->
         <svg class="bio-piece depth-near bp-7" data-speed="0.48" data-base-rot="-14" data-rot-speed="0.032" viewBox="0 0 80 124"><use href="#piece-king" /></svg>
         <svg class="bio-piece depth-near bp-8" data-speed="0.52" data-base-rot="18" data-rot-speed="-0.034" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
         <svg class="bio-piece depth-near bp-9" data-speed="0.45" data-base-rot="11" data-rot-speed="-0.028" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
+        <svg class="bio-piece depth-near bp-12" data-speed="0.46" data-base-rot="-15" data-rot-speed="0.030" viewBox="0 0 80 124"><use href="#piece-king" /></svg>
       </div>
 
       <div class="bio-inner" id="bio-inner">
@@ -1014,8 +1028,10 @@ const GRANDMASTERS = [
         archetype: 'Universal Endgame Architect',
         lead: 'Carlsen transformed modern chess by stripping away dogma and turning imperceptible imbalances into decisive victories across seven-hour games.',
         paragraphs: [
-          'Trained briefly by Garry Kasparov in 2009 after becoming a grandmaster at thirteen, Magnus Carlsen rose to World #1 in 2010 and held the top spot uninterrupted from July 2011 onward. He won the classical crown in Chennai in 2013 against Viswanathan Anand and defended it four times before stepping aside voluntarily in 2023.',
-          'Rather than memorizing forced opening refutations, he steers opponents into fresh, playable middlegames where precision, stamina, and intuition dominate. In equal rook and minor-piece endings, his relentless pressure has won dozens of positions engines initially dismiss as dead draws.',
+          'Born in Tønsberg in 1990 and guided early by Norwegian grandmaster Simen Agdestein, Magnus Carlsen became a grandmaster at thirteen years and 148 days in April 2004. After a year of private training sessions with Garry Kasparov in 2009 sharpened his opening sense, he climbed to World #1 in January 2010 at nineteen and has held the top spot without interruption since July 2011.',
+          'Carlsen won the 2013 Candidates Tournament in London on tiebreaks and claimed the classical crown that November in Chennai, defeating Viswanathan Anand 6.5–3.5 to become the 16th World Champion. Over the next decade he defended the title four times against Anand (2014), Sergey Karjakin (2016), Fabiano Caruana (2018), and Ian Nepomniachtchi (2021), while setting the all-time FIDE rating record of 2882 in May 2014 and stringing together a 125-game classical unbeaten streak between 2018 and 2020.',
+          'Rather than hunting forced refutations in twenty-five moves of computer theory, Carlsen steers opponents into fresh, slightly asymmetrical middlegames where practical judgment and endurance carry the day. His defining weapon is the late phase of the game: in equal rook, bishop, and knight endings, his unhurried precision turns microscopic structural edges into decisive wins across six- and seven-hour battles.',
+          'In 2023 he chose not to defend the classical crown after ten years on the throne, yet immediately captured the FIDE World Cup and kept sweeping elite rapid, blitz, and Freestyle events. Having held the classical, rapid, and blitz world titles simultaneously three separate times, he reshaped modern chess around universal adaptability and relentless human calculation.',
         ],
         milestones: [
           { year: '2004', text: 'Earned the Grandmaster title at age 13 years and 148 days.' },
@@ -1044,8 +1060,10 @@ const GRANDMASTERS = [
         archetype: 'Архитектор эндшпиля',
         lead: 'Карлсен изменил современные шахматы, отказавшись от догм и научившись превращать неуловимые оттенки позиции в победы в семичасовых партиях.',
         paragraphs: [
-          'Став гроссмейстером в тринадцать лет и недолго позанимавшись с Гарри Каспаровым в 2009 году, Магнус возглавил рейтинг-лист в 2010-м и удерживает первую строчку с июля 2011 года без перерывов. В 2013 году в Ченнаи он отобрал корону у Вишванатана Ананда и четырежды её отстоял, прежде чем добровольно отказаться от защиты в 2023-м.',
-          'Вместо заучивания форсированных дебютных опровержений он уводит соперников в живой миттельшпиль, где решают точность, выносливость и чувство гармонии. В равных ладейных и легкофигурных окончаниях его давление приносило победы там, где движки изначально показывали ничью.',
+          'Родившийся в Тёнсберге в 1990 году и занимавшийся в юности у норвежского гроссмейстера Симена Агдестейна, Магнус Карлсен стал гроссмейстером в апреле 2004 года в 13 лет и 148 дней. После совместных сборов с Гарри Каспаровым в 2009 году он возглавил мировой рейтинг в январе 2010-го, а с июля 2011 года удерживает первую строчку без единого перерыва.',
+          'Выиграв по дополнительным показателям турнир претендентов 2013 года в Лондоне, Карлсен в ноябре победил Вишванатана Ананда в Ченнаи (6,5–3,5) и стал 16-м чемпионом мира. За десятилетие он четырежды защитил корону — против Ананда (2014), Сергея Карякина (2016), Фабиано Каруаны (2018) и Яна Непомнящего (2021), установил абсолютный рекорд рейтинга ФИДЕ 2882 в мае 2014 года и провёл серию из 125 классических партий без поражений в 2018–2020 годах.',
+          'Вместо погони за форсированными компьютерными опровержениями он сознательно уводит соперников в живые, слегка несимметричные позиции, где решают практический расчёт, выносливость и чувство гармонии. Его фирменный приём — многочасовое давление в равных ладейных и легкофигурных эндшпилях, где крошечный изъян в структуре соперника постепенно превращается в проигрыш.',
+          'В 2023 году Карлсен добровольно отказался от очередного матча за классическую корону, но в том же году выиграл Кубок мира ФИДЕ и продолжил доминировать в рапиде, блице и шахматах Фишера. Трижды одновременно владевший титулами в классике, рапиде и блице, он задал новый стандарт универсальности в эпоху нейросетей.',
         ],
         milestones: [
           { year: '2004', text: 'Получил звание гроссмейстера в возрасте 13 лет и 148 дней.' },
@@ -1084,8 +1102,10 @@ const GRANDMASTERS = [
         archetype: 'High-Voltage Dynamicist',
         lead: 'No player before or since married ruthless home preparation with volcanic over-the-board energy quite like Garry Kasparov.',
         paragraphs: [
-          'A prodigy of the Botvinnik school, Kasparov toppled Anatoly Karpov in 1985 at twenty-two to become the youngest undisputed world champion of his era. Across five marathon title matches totaling 144 games, the Karpov–Kasparov rivalry pushed opening theory and psychological endurance to new extremes.',
-          'Kasparov spent 255 months atop the world rankings and shattered the 2800 barrier in 1990, peaking at 2851 in 1999. His 1996–1997 matches against IBM’s Deep Blue also made him the human face of the computer revolution in chess before he retired from classical competition in 2005.',
+          'Born in Baku in 1963 and admitted to Mikhail Botvinnik’s chess school at age ten, Garry Kasparov rose through Soviet chess under coach Alexander Nikitin with startling force. He won the 1980 World Junior Championship in Dortmund, earned his grandmaster title the same year, and shared first place in the 1981 Soviet Championship at eighteen.',
+          'His five world title matches against Anatoly Karpov between 1984 and 1990—144 games in total—remain the fiercest sustained duel in chess history. After the first marathon was halted at 48 games, Kasparov won the 1985 Moscow match 13–11 at twenty-two to become the youngest undisputed world champion of his era. He defended the crown in 1986, 1987, and 1990, split from FIDE in 1993 to defeat Nigel Short and Viswanathan Anand, and held the classical title until Vladimir Kramnik stopped him in London in 2000.',
+          'Kasparov fused pioneering computer-assisted opening preparation with volcanic over-the-board aggression. He revived the Scotch Game, turned the Sicilian Najdorf and King’s Indian Defense into sharp counterattacking weapons, and traded material freely whenever open files and piece coordination promised direct pressure on the enemy king.',
+          'Across two decades he spent 255 months at World #1, broke the 2800 Elo barrier first in 1990, peaked at 2851 in 1999, and won the elite Linares tournament nine times before retiring in 2005. His 1996 victory and narrow 1997 defeat against IBM’s Deep Blue made him the emblem of human chess meeting machine calculation, while his five-volume study My Great Predecessors reshaped historical chess literature.',
         ],
         milestones: [
           { year: '1985', text: 'Defeated Anatoly Karpov (13–11) to become the 13th World Champion at age 22.' },
@@ -1114,8 +1134,10 @@ const GRANDMASTERS = [
         archetype: 'Гений тотальной инициативы',
         lead: 'Никто ни до, ни после Каспарова не соединял столь беспощадную дебютную подготовку с вулканическим напором за доской.',
         paragraphs: [
-          'Воспитанник школы Ботвинника, Каспаров в 1985 году в двадцать два года превзошёл Анатолия Карпова и стал самым молодым абсолютным чемпионом мира своей эпохи. Пять марафонских матчей — 144 партии противостояния «К–К» — перевернули дебютную теорию и представление о выносливости.',
-          'Он возглавлял мировой рейтинг 255 месяцев, первым преодолел рубеж 2800 в 1990 году и достиг пика 2851 в 1999-м. Матчи 1996–1997 годов против Deep Blue сделали его главным символом эпохи встречи человека и компьютера, а в 2005 году он завершил классическую карьеру.',
+          'Родившийся в Баку в 1963 году и попавший в школу Михаила Ботвинника в десять лет, Гарри Каспаров стремительно вырос под руководством тренера Александра Никитина. В 1980 году он выиграл юношеский чемпионат мира в Дортмунде и получил звание гроссмейстера, а в восемнадцать лет разделил первое место в чемпионате СССР 1981 года.',
+          'Пять матчей за мировую корону против Анатолия Карпова в 1984–1990 годах — 144 партии высшего напряжения — стали самым грандиозным противостоянием в истории шахмат. После прерванного 48-партийного марафона Каспаров победил в Москве в 1985 году (13–11) в двадцать два года, став самым молодым абсолютным чемпионом своей эпохи. Он отстоял титул в 1986, 1987 и 1990 годах, а после раскола с ФИДЕ в 1993-м обыграл Найджела Шорта и Вишванатана Ананда, уступив классическую корону лишь Владимиру Крамнику в 2000 году.',
+          'Каспаров первым поставил домашнюю подготовку на системную компьютерную основу и соединил её с вулканическим напором за доской. Он вернул в большую практику шотландскую партию, отточил до бритвенной остроты сицилианский вариант Найдорфа и староиндийскую защиту, охотно жертвуя материал ради темпа, открытых линий и прямой атаки на короля.',
+          'За карьеру он возглавлял мировой рейтинг 255 месяцев, в 1990 году первым преодолел отметку 2800, достиг пика 2851 в 1999-м и девять раз победил на супертурнире в Линаресе, завершив классические выступления в 2005 году. Поединки с суперкомпьютером IBM Deep Blue (победа 4–2 в 1996-м и поражение 2,5–3,5 в 1997-м) и пятитомник «Мои великие предшественники» навсегда вписали его имя в культуру игры.',
         ],
         milestones: [
           { year: '1985', text: 'Победил Анатолия Карпова (13–11) и стал 13-м чемпионом мира в 22 года.' },
@@ -1154,8 +1176,10 @@ const GRANDMASTERS = [
         archetype: 'Purist of Objective Truth',
         lead: 'Driven by an obsession with clarity and self-reliance, Bobby Fischer broke the Soviet monopoly single-handedly in the summer of 1972.',
         paragraphs: [
-          'Self-taught from Brooklyn clubs, Fischer won the U.S. Championship at fourteen and stunned the world with a perfect 11–0 sweep in the 1963–64 edition. His ascent peaked during the 1970–71 cycle, where he recorded twenty consecutive victories against elite grandmasters, including 6–0 shutouts of Mark Taimanov and Bent Larsen.',
-          'At Reykjavik in 1972, after spotting Boris Spassky two games through a forfeit and a blunder, Fischer roared back with sharp preparation and endgame precision to win the title. He never played another official match in defense of the crown, forfeiting it in 1975, yet his games remain the gold standard for lucidity.',
+          'Born in Chicago in 1943 and raised in Brooklyn, Bobby Fischer taught himself the moves at six from a candy-store set and sharpened his craft at Manhattan clubs under mentor Jack Collins. At thirteen he stunned the chess world with his queen sacrifice against Donald Byrne, at fourteen he won the first of eight U.S. Championships, and at fifteen he became the youngest grandmaster of his era. In the 1963–64 U.S. Championship he posted an unprecedented 11–0 clean sweep.',
+          'After stepping away from competition in the late 1960s, Fischer returned in 1970 with a run that shook the Soviet chess establishment to its core. Finishing the Palma de Mallorca Interzonal with seven straight wins, he crushed Mark Taimanov 6–0 in Vancouver, swept Bent Larsen 6–0 in Denver, and beat Tigran Petrosian 6.5–2.5 in Buenos Aires—recording twenty consecutive victories against grandmasters.',
+          'In Reykjavik during the summer of 1972, Fischer stumbled to a 0–2 deficit against Boris Spassky through an endgame blunder and a forfeit, then unleashed a masterpiece of preparation and clarity. Switching unexpectedly to 1.c4 and 1.d4 in Game 6, he overwhelmed Spassky 12.5–8.5 to become the 11th World Champion. His play combined concrete opening accuracy, ferocious handling of the bishop pair, and an endgame technique stripped of every wasted move.',
+          'Fischer never played an official title defense, forfeiting the crown in 1975 after FIDE rejected his match terms, and withdrew from public competition for two decades apart from an unofficial 1992 rematch with Spassky. Yet his insistence on professional playing conditions transformed prize funds worldwide, while his inventions—the increment chess clock and Chess960—remain embedded in modern tournaments.',
         ],
         milestones: [
           { year: '1958', text: 'Won the U.S. Championship at age 14 and became the youngest grandmaster of his time.' },
@@ -1184,8 +1208,10 @@ const GRANDMASTERS = [
         archetype: 'Пурист объективной истины',
         lead: 'Одержимый чистотой игры и абсолютной самостоятельностью, Бобби Фишер летом 1972 года в одиночку прервал советскую гегемонию.',
         paragraphs: [
-          'Самоучка из бруклинских клубов, Фишер выиграл чемпионат США в четырнадцать лет, а в турнире 1963–1964 годов победил со счётом 11–0. Кульминацией его восхождения стал цикл 1970–1971 годов: двадцать побед подряд над элитой, включая сухие разгромы Марка Тайманова и Бента Ларсена (оба 6–0).',
-          'В Рейкьявике 1972 года, уступив Борису Спасскому две стартовые партии, Фишер переломил матч глубокой подготовкой и кристальным эндшпилем. В 1975-м он не вышел на защиту титула, но ясность его партий и сегодня остаётся учебником шахматной логики.',
+          'Родившийся в Чикаго в 1943 году и выросший в Бруклине, Бобби Фишер выучил правила в шесть лет и отточил мастерство в манхэттенских клубах под присмотром Джека Коллинза. В тринадцать лет он прославился жертвой ферзя против Дональда Бирна, в четырнадцать выиграл первый из восьми чемпионатов США, в пятнадцать стал самым молодым гроссмейстером своего времени, а турнир США 1963–1964 годов завершил со счётом 11–0.',
+          'Вернувшись на сцену в 1970 году после паузы, Фишер провёл отборочный цикл, потрясший советскую шахматную школу. Выиграв семь последних партий межзонального турнира в Пальма-де-Мальорке, он всухую разгромил Марка Тайманова в Ванкувере (6–0) и Бента Ларсена в Денвере (6–0), а затем одолел Тиграна Петросяна в Буэнос-Айресе (6,5–2,5), доведя серию до двадцати побед подряд над гроссмейстерами.',
+          'Летом 1972 года в Рейкьявике, уступив Борису Спасскому две стартовые партии из-за зевка и неявки, Фишер перехватил инициативу безупречной подготовкой. Неожиданно отказавшись от привычного 1.e4 в знаменитой шестой партии, он победил 12,5–8,5 и стал 11-м чемпионом мира. Его почерк отличали предельная ясность замыслов, тонкое владение двумя слонами и безошибочная техника окончаний без единого лишнего хода.',
+          'В 1975 году Фишер не вышел на защиту титула из-за спора с ФИДЕ об условиях матча и почти на двадцать лет исчез из турниров, вернувшись лишь ради неофициального реванша со Спасским в 1992-м. Тем не менее его борьба за уважение к профессии резко подняла статус и гонорары игроков, а придуманные им часы с добавлением времени и шахматы Фишера (Chess960) стали частью современной игры.',
         ],
         milestones: [
           { year: '1958', text: 'Выиграл чемпионат США в 14 лет и стал самым юным гроссмейстером своего времени.' },
@@ -1224,8 +1250,10 @@ const GRANDMASTERS = [
         archetype: 'Poet of the Speculative Sacrifice',
         lead: 'Mikhail Tal understood chess as a living contest of nerves where an intuitive storm could overpower cold positional equilibrium.',
         paragraphs: [
-          'Rising from Riga with electric speed, Tal won back-to-back Soviet Championships (1957, 1958), tore through the 1959 Candidates Tournament, and dethroned Mikhail Botvinnik in 1960 at twenty-three — then the youngest world champion in history. His reign lasted one year before Botvinnik reclaimed the title in the 1961 rematch.',
-          'Even as chronic illness followed him for decades, Tal never lost his spark. He recorded an astonishing 95-game unbeaten streak between October 1973 and October 1974 and remained a terrifying calculator and beloved storyteller until his death in 1992.',
+          'Born in Riga in 1936 and mentored from boyhood by trainer Alexander Koblencs, Mikhail Tal possessed a lightning memory and a restless creative streak. He burst onto the international stage by winning back-to-back Soviet Championships in 1957 and 1958—the first two of his six national titles—and sweeping the 1959 Yugoslavia Candidates Tournament with 20 points from 28 games, including a 4–0 score against teenage Bobby Fischer.',
+          'In Moscow in 1960, at twenty-three, Tal challenged the methodical patriarch Mikhail Botvinnik and pulled him into wild, asymmetrical skirmishes where cold evaluation broke down. Winning 12.5–8.5, Tal became the 8th World Champion and the youngest titleholder in history at the time. A year later, hampered by severe kidney illness and Botvinnik’s disciplined preparation for closed structures, he surrendered the crown 8–13 in the rematch.',
+          'Tal’s early fame rested on daring, intuitive sacrifices—hurling knights and rooks into guarded squares to strip away king shelter and confront defenders with impossible practical choices over the clock. Yet as he matured, his game deepened into a remarkably complete positional style; between October 1973 and October 1974 he assembled a 95-game classical unbeaten streak, just months after an earlier 86-game run.',
+          'Despite chronic ill health that cost him a kidney in 1969, Tal remained a terror at the board until his final year: he tied with Anatoly Karpov for first at the 1979 Montreal Tournament of Stars and won the inaugural 1988 World Blitz Championship in Saint John ahead of both Kasparov and Karpov. A witty writer, long-time editor of the Latvian journal Šahs, and author of The Life and Games of Mikhail Tal, he passed away in 1992 as one of the most beloved figures chess has ever known.',
         ],
         milestones: [
           { year: '1957', text: 'Won the first of his six Soviet Chess Championships at age 20.' },
@@ -1254,8 +1282,10 @@ const GRANDMASTERS = [
         archetype: 'Поэт интуитивной жертвы',
         lead: 'Михаил Таль видел в шахматах живой поединок нервов, где буря воображения способна смести самое холодное равновесие.',
         paragraphs: [
-          'Ворвавшись в элиту из Риги, Таль выиграл два подряд чемпионата СССР (1957, 1958), блестяще прошёл турнир претендентов 1959 года и в 1960-м в двадцать три года обыграл Михаила Ботвинника, став самым молодым чемпионом мира своего времени. Спустя год Ботвинник взял реванш.',
-          'Несмотря на тяжёлую болезнь, преследовавшую его всю жизнь, Таль сохранял остроту до конца. С октября 1973 по октябрь 1974 года он выдал феноменальную серию из 95 классических партий без поражений и остался любимейшим гроссмейстером эпохи.',
+          'Родившийся в Риге в 1936 году и выросший под крылом тренера Александра Кобленца, Михаил Таль обладал мгновенной памятью и неистощимой фантазией. Он ворвался в мировую элиту, выиграв два подряд чемпионата СССР в 1957 и 1958 годах (всего за карьеру он побеждал в стране шесть раз), а затем разгромил соперников на турнире претендентов 1959 года в Югославии (20 из 28, включая 4–0 против юного Бобби Фишера).',
+          'Весной 1960 года в Москве двадцатитрёхлетний Таль втянул методичного Михаила Ботвинника в бурные, нестандартные схватки, где сухие оценки переставали работать. Победив 12,5–8,5, он стал 8-м чемпионом мира и самым юным обладателем короны на тот момент. Год спустя, измученный обострением почечной болезни и столкнувшись с безупречной подготовкой Ботвинника к закрытым позициям, Таль уступил в матче-реванше 8–13.',
+          'Слава «Рижского волшебника» родилась из его смелых интуитивных жертв, ломавших прикрытие вражеского короля и ставивших защищающегося перед невыносимо трудными решениями в цейтноте. С годами к этому огню добавилась зрелая позиционная мощь: с октября 1973 по октябрь 1974 года он выдал легендарную серию из 95 классических партий без поражений — вскоре после более ранней серии из 86 партий.',
+          'Даже после удаления почки в 1969 году и постоянных госпитализаций Таль оставался грозным бойцом: в 1979 году он разделил с Анатолием Карповым первое место на «Турнире звёзд» в Монреале, а в 1988-м выиграл первый чемпионат мира по блицу в Сент-Джоне, опередив Каспарова и Карпова. Остроумный рассказчик, многолетний редактор журнала «Шахматы» и автор классических мемуаров, он ушёл из жизни в 1992 году, оставшись символом живой творческой смелости.',
         ],
         milestones: [
           { year: '1957', text: 'Выиграл первый из своих шести чемпионатов СССР в возрасте 20 лет.' },
@@ -1294,8 +1324,10 @@ const GRANDMASTERS = [
         archetype: 'Master of Prophylaxis',
         lead: 'Anatoly Karpov proved that a quiet retreat can be deadlier than a queen sacrifice, suffocating counterplay before an opponent senses danger.',
         paragraphs: [
-          'Crowned by default in 1975 when Bobby Fischer declined to defend, Karpov answered every critic by becoming the most active and dominant tournament champion chess had ever seen. Over a ten-year classical reign he amassed over 160 first-place finishes, sweeping Linares 1994 at 2.5 points ahead of Kasparov.',
-          'His style—often likened to a boa constrictor—relied on immaculate piece harmony, anticipation of rival plans, and clinical endgame execution. Even after losing the classical title in 1985, he remained a permanent fixture in the world elite and won the FIDE knockout title in 1993 and 1998.',
+          'Born in Zlatoust in the Ural Mountains in 1951, Anatoly Karpov spent a brief spell at Mikhail Botvinnik’s school before forming a decisive lifelong partnership with coach Semyon Furman. He captured the 1969 World Junior Championship in Stockholm, earned the grandmaster title in 1970, and won the grueling 1974 Candidates cycle by eliminating Lev Polugaevsky, Boris Spassky, and Viktor Korchnoi.',
+          'Crowned the 12th World Champion by default in April 1975 when Bobby Fischer declined to play, Karpov answered every skeptic through relentless tournament play. He won more than 160 first-place titles across his career and successfully defended his crown twice against Viktor Korchnoi—in the dramatic Baguio City marathon of 1978 (6–5) and decisively in Merano in 1981 (6–2). Even after losing the classical throne to Garry Kasparov in 1985, he fought him to razor-thin margins in 1986, 1987, and 1990.',
+          'Karpov elevated prophylaxis—anticipating and extinguishing an opponent’s plans before they take shape—into a supreme weapon. Likened to a boa constrictor, he thrived on quiet retreats, subtle pawn-structure grips, and complete piece harmony in the Caro-Kann, Queen’s Indian, and closed Ruy Lopez, converting modest edges in the endgame with chilling economy.',
+          'Far from fading after the 1980s, Karpov claimed the FIDE World Championship in 1993 by defeating Jan Timman and defended it against Gata Kamsky (1996) and Viswanathan Anand (1998). At Linares 1994 he produced one of the finest tournament performances ever recorded, scoring 11 out of 13 undefeated to finish 2.5 full points ahead of Kasparov and Alexei Shirov.',
         ],
         milestones: [
           { year: '1975', text: 'Became the 12th World Champion and immediately set a record streak of super-tournament wins.' },
@@ -1324,8 +1356,10 @@ const GRANDMASTERS = [
         archetype: 'Мастер профилактики и зажима',
         lead: 'Анатолий Карпов доказал, что тихий отход фигуры бывает опаснее жертвы ферзя, гася контригру раньше, чем соперник её задумает.',
         paragraphs: [
-          'Получив корону в 1975 году после отказа Бобби Фишера, Карпов ответил скептикам беспрецедентной турнирной активностью. За карьеру он выиграл свыше 160 соревнований, а его победа в Линаресе 1994 года с результатом 11 из 13 стала вершиной позиционной игры.',
-          'Его почерк, прозванный стилем «удава», строился на безупречной координации, тонкой профилактике и безжалостной реализации в эндшпиле. Уступив классическую корону в 1985 году, он ещё полтора десятилетия оставался в мировой элите и завоевал титул чемпиона мира ФИДЕ (1993, 1998).',
+          'Родившийся в уральском Златоусте в 1951 году, Анатолий Карпов недолго занимался в школе Михаила Ботвинника, а затем нашёл идеального наставника в лице Семёна Фурмана. В 1969 году он выиграл юношеский чемпионат мира в Стокгольме, в 1970-м стал гроссмейстером, а в претендентском цикле 1974 года последовательно прошёл Льва Полугаевского, Бориса Спасского и Виктора Корчного.',
+          'Получив звание 12-го чемпиона мира в апреле 1975 года после отказа Бобби Фишера, Карпов доказал своё право на трон невиданной турнирной активностью. За карьеру он одержал свыше 160 побед на соревнованиях и дважды отстоял корону в острых матчах с Виктором Корчным — в драматичном Багио 1978 года (6–5) и уверенно в Мерано в 1981-м (6–2). Уступив классический титул Гарри Каспарову в 1985 году, он вплоть до 1990-го держал соперника в шаге от поражения в трёх следующих матчах.',
+          'Карпов возвёл профилактику — упреждение чужих замыслов задолго до их созревания — в ранг высшего искусства. Его почерк, прозванный стилем «удава», опирался на тихие отступления фигур, тонкое чувство пешечной структуры и абсолютную координацию в защите Каро-Канн, новоиндийской защите и закрытой испанской партии, переходившую в безошибочный эндшпиль.',
+          'Не сойдя с вершины и в 1990-е, он вернул звание чемпиона мира ФИДЕ в 1993 году в матче против Яна Тиммана и защитил его против Гаты Камского (1996) и Вишванатана Ананда (1998). В 1994 году в Линаресе Карпов показал один из величайших результатов в истории супертурниров — 11 из 13 без единого поражения, на 2,5 очка опередив Каспарова и Алексея Широва.',
         ],
         milestones: [
           { year: '1975', text: 'Стал 12-м чемпионом мира и доказал статус самой длинной серией побед на супертурнирах.' },
@@ -1364,8 +1398,10 @@ const GRANDMASTERS = [
         archetype: 'Apostle of Effortless Simplicity',
         lead: 'Capablanca played with an economy so uncanny that complex positions seemed to untangle themselves at his fingertips.',
         paragraphs: [
-          'A Cuban diplomat who learned the rules at four by watching his father, Capablanca crushed Frank Marshall in 1909 and won San Sebastián 1911 on his European debut. In 1921 in Havana he ended Emanuel Lasker’s 27-year reign without losing a single game (4 wins, 10 draws).',
-          'Between 1916 and 1924 he went eight full years—63 serious games—without a single defeat, earning the nickname “The Chess Machine.” Though Alexander Alekhine dethroned him in the grueling 1927 Buenos Aires match, Capablanca’s lucid endgame technique laid the foundation for every positional master who followed.',
+          'Born in Havana in 1888, José Raúl Capablanca famously learned how the pieces moved at age four by watching his father play and defeated Cuban champion Juan Corzo in a match at thirteen. After studying briefly at Columbia University in New York, he routed U.S. champion Frank Marshall 8–1 (with 14 draws) in 1909 and startled Europe by winning the elite San Sebastián tournament of 1911 on his very first appearance across the Atlantic.',
+          'In Havana in 1921, Capablanca ended Emanuel Lasker’s 27-year reign without losing a single game (+4, =10) to become the 3rd World Champion. Between 1916 and 1924 he went eight full years and 63 serious tournament games without a defeat—earning the sobriquet “The Chess Machine”—until Richard Réti finally broke the streak at New York 1924. Three years later he dominated the six-player New York 1927 super-tournament undefeated by 2.5 points.',
+          'Capablanca’s gift lay in stripping complexity down to its skeletal truth. Rather than memorizing dense opening trees, he relied on peerless positional intuition, trading swiftly toward endings where his mastery of king activity, rook placement, and pawn majorities made winning look effortless. His 1921 primer Chess Fundamentals remains one of the clearest instructional books ever written.',
+          'In the grueling 34-game 1927 Buenos Aires match, Alexander Alekhine outlasted him 6–3 (with 25 draws) through relentless preparation, and a rematch never materialized. Serving as a Cuban diplomat, Capablanca nonetheless stayed near the summit throughout the 1930s—winning Moscow 1936, tying with Mikhail Botvinnik at Nottingham 1936, and capturing top-board gold at the 1939 Buenos Aires Olympiad before suffering a fatal stroke in New York in 1942.',
         ],
         milestones: [
           { year: '1911', text: 'Won the elite San Sebastián tournament in his first major European appearance.' },
@@ -1394,8 +1430,10 @@ const GRANDMASTERS = [
         archetype: 'Гений прозрачной простоты',
         lead: 'Капабланка играл с пугающей лёгкостью: под его рукой самые запутанные позиции словно сами раскладывались по полочкам.',
         paragraphs: [
-          'Кубинский дипломат, выучивший правила в четыре года, в 1909-м разгромил Фрэнка Маршалла, а в 1911-м сходу выиграл супертурнир в Сан-Себастьяне. В 1921 году в Гаване он завершил 27-летнее правление Эмануэля Ласкера, не проиграв ни одной партии (+4, =10).',
-          'С 1916 по 1924 год он оставался непобеждённым восемь лет — 63 турнирные партии подряд, за что получил прозвище «Шахматный автомат». Даже после поражения от Александра Алехина в Буэнос-Айресе (1927) кристальный эндшпиль кубинца остался эталоном шахматной культуры.',
+          'Родившийся в Гаване в 1888 году, Хосе Рауль Капабланка выучил ходы фигур в четыре года, наблюдая за партиями отца, а в тринадцать обыграл в матче чемпиона Кубы Хуана Корсо. После недолгой учёбы в Колумбийском университете в Нью-Йорке он разгромил чемпиона США Фрэнка Маршалла в 1909 году (+8, −1, =14) и потряс Европу, сходу выиграв супертурнир в Сан-Себастьяне 1911 года.',
+          'В 1921 году в Гаване Капабланка прервал 27-летнее правление Эмануэля Ласкера, не проиграв ни одной партии (+4, =10), и стал 3-м чемпионом мира. С 1916 по 1924 год он оставался непобеждённым восемь лет — 63 турнирные партии подряд, пока серию не прервал Рихард Рети в Нью-Йорке 1924 года. За эту безошибочность его прозвали «Шахматным автоматом», а в 1927 году он без единого поражения выиграл нью-йоркский супертурнир с отрывом в 2,5 очка.',
+          'Дар Капабланки заключался в умении очищать позицию от всего лишнего. Не перегружая память дебютными вариантами, он полагался на безупречную интуицию и охотно переводил борьбу в окончания, где его чувство активности короля, ладейных линий и пешечных перевесов делало реализацию обманчиво простой. Его учебник «Основы шахматной игры» (1921) и спустя век остаётся эталоном ясности.',
+          'В изнурительном 34-партийном матче 1927 года в Буэнос-Айресе Александр Алехин взял верх (+6, −3, =25), а матч-реванш так и не состоялся. Совмещая шахматы с дипломатической службой, Капабланка продолжал побеждать и в 1930-е — выиграл Москву-1936, разделил первое место с Ботвинником в Ноттингеме-1936 и взял золото на первой доске Олимпиады 1939 года, прежде чем скоропостижно скончался в Нью-Йорке в 1942-м.',
         ],
         milestones: [
           { year: '1911', text: 'Выиграл элитный турнир в Сан-Себастьяне при своём первом выступлении в Европе.' },
@@ -1434,8 +1472,10 @@ const GRANDMASTERS = [
         archetype: 'Baroque Tactical Visionary',
         lead: 'Alekhine fused deep positional strategy with dazzling, multi-move combinations that caught even the safest defenders off guard.',
         paragraphs: [
-          'Born in Moscow and later representing France, Alexander Alekhine studied Capablanca’s games obsessively before upsetting him in Buenos Aires in 1927 (6–3, 25 draws) through superior stamina and home analysis. He went on to dominate San Remo 1930 (14/15) and Bled 1931 (20.5/26) by record margins.',
-          'After briefly losing the title to Max Euwe in 1935, Alekhine disciplined his lifestyle and crushed the 1937 rematch. He remains the only world champion in chess history to die while still holding the crown.',
+          'Born into a Moscow noble family in 1892, Alexander Alekhine sharpened his fierce calculating eye through correspondence games before breaking into the world elite at St. Petersburg 1914 behind only Emanuel Lasker and José Raúl Capablanca. Emigrating from Soviet Russia in 1921 to settle in France, he won Baden-Baden 1925 and devoted himself with monastic intensity to solving the puzzle of Capablanca’s seemingly invincible style.',
+          'In Buenos Aires in 1927, Alekhine shocked the world by outlasting Capablanca 6–3 (with 25 draws) across thirty-four marathon games to claim the 4th world crown. Over the next several years he stood far above his peers: he scored 14 out of 15 at San Remo 1930, swept Bled 1931 with 20.5 out of 26 (5.5 points ahead of the field), and comfortably turned back title challenges from Efim Bogoljubow in 1929 and 1934.',
+          'Alekhine’s genius lay in building baroque tactical explosions atop patient strategic groundwork. He introduced the hypermodern Alekhine’s Defense (1.e4 Nf6), perfected heavy-piece batteries known as “Alekhine’s Gun,” and astonished spectators with world-record blindfold simultaneous exhibitions, including thirty-two boards in Chicago in 1933. Even his deepest attacks grew out of concrete, carefully analyzed weaknesses.',
+          'After losing the crown to Dutch grandmaster Max Euwe in 1935 (14.5–15.5) amid personal struggles, Alekhine restored his discipline and crushed the 1937 rematch 15.5–9.5. World War II froze championship play, and while arrangements for a long-awaited match with Mikhail Botvinnik were finally advancing, Alekhine died in Estoril, Portugal in March 1946—the only world champion ever to die undefeated with the crown still in his hands.',
         ],
         milestones: [
           { year: '1927', text: 'Overcame Capablanca in Buenos Aires (6–3, 25 draws) to claim the 4th world crown.' },
@@ -1464,8 +1504,10 @@ const GRANDMASTERS = [
         archetype: 'Маэстро сложных комбинаций',
         lead: 'Алехин соединил глубокую стратегию с многоходовыми комбинациями такой сложности, что не выдерживали самые крепкие защитники.',
         paragraphs: [
-          'Уроженец Москвы, позднее выступавший за Францию, Александр Алехин досконально изучил стиль Капабланки и в 1927 году победил его в Буэнос-Айресе (+6, −3, =25). Затем он одержал рекордные победы в Сан-Ремо 1930 года (14 из 15) и Бледе 1931-го (20,5 из 26).',
-          'Уступив титул Максу Эйве в 1935 году, Алехин собрал волю в кулак и убедительно выиграл матч-реванш 1937 года. Он остаётся единственным в истории чемпионом мира, скончавшимся непобеждённым обладателем короны.',
+          'Родившийся в московской дворянской семье в 1892 году, Александр Алехин отточил глубину расчёта в партиях по переписке и вошёл в мировую элиту на турнире в Петербурге 1914 года, уступив лишь Ласкеру и Капабланке. Покинув Советскую Россию в 1921 году и приняв французское гражданство, он выиграл Баден-Баден 1925 года и с одержимой тщательностью взялся за поиск ключей к непобедимому стилю Капабланки.',
+          'Осенью 1927 года в Буэнос-Айресе Алехин сотворил сенсацию, переиграв кубинца в тридцати четырёх изнурительных партиях (+6, −3, =25) и став 4-м чемпионом мира. Последующие годы прошли под знаком его безоговорочного превосходства: 14 из 15 в Сан-Ремо 1930 года, 20,5 из 26 в Бледе 1931-го с отрывом в 5,5 очка и две уверенные защиты титула против Ефима Боголюбова (1929, 1934).',
+          'Сила Алехина крылась в сочетании тонкой стратегической подготовки и головокружительных многоходовых комбинаций. Он ввёл в практику острую защиту 1.e4 Nf6, прославил батарею тяжёлых фигур («пушка Алехина») и поражал современников рекордными сеансами вслепую, включая игру на тридцати двух досках в Чикаго в 1933 году. За внешним блеском его атак всегда стоял строгий позиционный фундамент.',
+          'Неожиданно уступив корону голландцу Максу Эйве в 1935 году (14,5–15,5), Алехин жёстко перестроил режим и разгромил соперника в матче-реванше 1937 года со счётом 15,5–9,5. Вторая мировая война остановила розыгрыш титула; в марте 1946 года, когда переговоры о матче с Михаилом Ботвинником уже вышли на финишную прямую, Алехин скончался в португальском Эшториле, оставшись единственным чемпионом мира, ушедшим непобеждённым.',
         ],
         milestones: [
           { year: '1927', text: 'Обыграл Капабланку в Буэнос-Айресе (+6, −3, =25) и стал 4-м чемпионом мира.' },
@@ -1504,8 +1546,10 @@ const GRANDMASTERS = [
         archetype: 'Lightning-Fast Polymath',
         lead: 'Known as the “Lightning Kid” for his blistering speed, Anand bridged the gap between the analog Soviet era and the engine age.',
         paragraphs: [
-          'In 1988 Viswanathan Anand became India’s first grandmaster, igniting a national boom that reshaped world chess over the next three decades. After capturing the 2000 FIDE knockout crown, he claimed the undisputed championship at Mexico City 2007 and successfully defended it against Kramnik (2008), Topalov (2010), and Gelfand (2012).',
-          'Anand’s longevity is matched only by his adaptability. Switching seamlessly from tactical intuition in his youth to surgical opening preparation against the world’s best, he peaked at 2817 Elo in 2011 and remained a feared competitor deep into his fifties.',
+          'Born in Tamil Nadu in 1969 and taught chess at age six by his mother Susheela, Viswanathan Anand honed his dazzling speed at the Tal Chess Club in Madras. He won the 1987 World Junior Championship in Baguio and became India’s first grandmaster in 1988, igniting a grassroots boom that would turn India into a modern chess superpower over the next three decades.',
+          'After challenging Garry Kasparov in New York in 1995 and capturing the 2000 FIDE knockout championship in Tehran against Alexei Shirov, Anand claimed the undisputed 15th World Championship at Mexico City 2007 without a single loss. He then defended the crown three times against three contrasting challengers: dismantling Vladimir Kramnik in Bonn 2008 (6.5–4.5), outlasting Veselin Topalov in Sofia 2010 with a final-round victory as Black, and overcoming Boris Gelfand on tiebreaks in Moscow 2012 before losing the title to Magnus Carlsen in 2013.',
+          'Nicknamed the “Lightning Kid” for playing classical games at rapid speed in his youth, Anand proved equally formidable as a chameleon of match preparation. Against Kramnik he famously abandoned his lifelong 1.e4 to strike with razor-sharp 1.d4 novelties, blending intuitive calculation with deep engine-backed opening theory as he climbed to a peak FIDE rating of 2817 in March 2011.',
+          'Anand’s longevity spans eras few players ever bridge: he won the World Rapid Championship in 2003 and repeated the feat fourteen years later in Riyadh at age forty-eight. Still rated among the world’s top players well into his fifties, he now mentors India’s new generation of prodigies through the WestBridge Anand Chess Academy in Chennai, passing the torch directly to the next era of champions.',
         ],
         milestones: [
           { year: '1988', text: 'Became India’s first grandmaster, catalyzing a generational chess revolution.' },
@@ -1534,8 +1578,10 @@ const GRANDMASTERS = [
         archetype: 'Молниеносный универсал',
         lead: 'Прозванный «Тигром из Мадраса» за феноменальную скорость расчёта, Ананд соединил классическую эпоху с эрой компьютерной точности.',
         paragraphs: [
-          'В 1988 году Вишванатан Ананд стал первым гроссмейстером Индии, положив начало шахматному буму, изменившему мировую сцену. После победы в нокаут-чемпионате ФИДЕ 2000 года он взял абсолютную корону в Мехико в 2007-м и трижды её защитил — против Крамника (2008), Топалова (2010) и Гельфанда (2012).',
-          'Уникальность Ананда — в его редкой гибкости: от юной тактической скорости он перешёл к хирургической дебютной подготовке, достиг пика Эло 2817 в 2011 году и сохранил грозную форму даже после пятидесяти лет.',
+          'Родившийся в Тамилнаде в 1969 году и выучивший правила в шесть лет от матери Сушилы, Вишванатан Ананд оттачивал молниеносную игру в мадрасском клубе имени Таля. В 1987 году он выиграл юношеский чемпионат мира в Багио, а в 1988-м стал первым гроссмейстером в истории Индии, запустив национальный бум, превративший страну в одну из главных шахматных держав мира.',
+          'Пройдя через матч с Гарри Каспаровым в Нью-Йорке (1995) и выиграв нокаут-чемпионат ФИДЕ 2000 года в Тегеране против Алексея Широва, Ананд стал абсолютным 15-м чемпионом мира в Мехико в 2007 году без единого поражения. Он трижды отстоял корону против совершенно разных претендентов — уверенно переиграл Владимира Крамника в Бонне (2008, 6,5–4,5), вырвал победу чёрными в решающей партии против Веселина Топалова в Софии (2010) и одолел Бориса Гельфанда на тай-брейке в Москве (2012), уступив титул лишь Магнусу Карлсену в 2013-м.',
+          'В юности его прозвали «Молниеносным мальчиком» за привычку тратить минуты там, где соперники думали часами, но в зрелости он прославился как мастер матчевой перестройки. В поединке с Крамником Ананд неожиданно отказался от любимого 1.e4 и сокрушил чемпиона острыми новинками после 1.d4, соединив природную интуицию с глубокой компьютерной подготовкой и достигнув пика Эло 2817 в марте 2011 года.',
+          'Спортивное долголетие Ананда соединило целые эпохи: выиграв чемпионат мира по рапиду в 2003 году, он повторил успех четырнадцать лет спустя в Эр-Рияде в возрасте сорока восьми лет. Сохранив элитный уровень и после пятидесяти, он возглавил собственную академию в Ченнаи, вырастив новое поколение индийских супергроссмейстеров и чемпионов.',
         ],
         milestones: [
           { year: '1988', text: 'Стал первым гроссмейстером Индии и символом нового поколения шахматистов.' },
@@ -1574,8 +1620,10 @@ const GRANDMASTERS = [
         archetype: 'Practical Speed Tactician',
         lead: 'Nakamura thrives in turbulent, time-starved battlegrounds where psychological pressure and instantaneous pattern recognition decide the point.',
         paragraphs: [
-          'Born in Japan and raised in the United States, Hikaru Nakamura became the youngest American grandmaster of his day in 2003 and captured five U.S. Championships across fifteen years (2005, 2009, 2012, 2015, 2019). At his classical peak in October 2015 he reached 2816 Elo and World #2.',
-          'Beyond classical tournaments, he redefined the modern game’s relationship with speed chess and live broadcasting. In 2022 he crowned that versatility by winning the official FIDE World Fischer Random Chess Championship in Reykjavik.',
+          'Born in Hirakata, Japan in 1987 and raised in the United States, Hikaru Nakamura learned the game under his stepfather, FIDE Master Sunil Weeramantry. He broke Bobby Fischer’s American age marks for both National Master at ten and Grandmaster at fifteen years and 79 days in February 2003, announcing himself as the fiercest American attacking talent in decades.',
+          'Nakamura captured five U.S. Championships across fifteen years (2005, 2009, 2012, 2015, and 2019) and broke through on the global super-tournament circuit by winning Tata Steel Wijk aan Zee 2011 ahead of Anand, Carlsen, Aronian, and Kramnik. He first peaked at 2816 Elo and World #2 in October 2015, then mounted a striking classical resurgence in the 2020s—returning to World #2, qualifying for the 2022 and 2024 Candidates Tournaments, and finishing tied second in Toronto 2024.',
+          'At the board, Nakamura thrives in turbulent, practical battles where concrete calculation and nerve trump dry dogma. Famous for his stubborn resourcefulness in tangled middlegames and razor-sharp instincts under time pressure, he forces rivals to solve messy tactical problems move after move until the clock or the position snaps.',
+          'Beyond classical chess, he dominated online speed chess with five consecutive Speed Chess Championship titles (2018–2022) and claimed the official 2022 FIDE World Fischer Random Chess Championship in Reykjavik by defeating Ian Nepomniachtchi in Armageddon. As the world’s most-watched chess broadcaster, he also opened top-level calculation to millions of new players across the globe.',
         ],
         milestones: [
           { year: '2003', text: 'Earned the Grandmaster title at age 15 years and 79 days.' },
@@ -1604,8 +1652,10 @@ const GRANDMASTERS = [
         archetype: 'Практичный тактик скорости',
         lead: 'Накамура расцветает в хаосе цейтнота, где психологическое давление и мгновенное узнавание схем решают исход партии.',
         paragraphs: [
-          'Родившись в Японии и выросший в США, Хикару Накамура стал гроссмейстером в пятнадцать лет и завоевал пять титулов чемпиона США (2005, 2009, 2012, 2015, 2019). На пике классической карьеры в октябре 2015 года он поднялся до Эло 2816 и второй строчки мирового рейтинга.',
-          'Он превратил быстрые шахматы и прямые трансляции в полноценную арену большого спорта, оставаясь при этом претендентом топ-уровня. В 2022 году в Рейкьявике Накамура подтвердил свой класс победой на официальном чемпионате мира по шахматам Фишера.',
+          'Родившийся в японской Хиракате в 1987 году и выросший в США, Хикару Накамура прошёл школу своего отчима, мастера ФИДЕ Сунила Вирамантри. Он превзошёл американские возрастные рекорды Бобби Фишера, став национальным мастером в десять лет и гроссмейстером в феврале 2003 года в 15 лет и 79 дней.',
+          'Накамура пять раз выигрывал чемпионат США (2005, 2009, 2012, 2015, 2019) и громко заявил о себе на мировой сцене победой на супертурнире в Вейк-ан-Зее 2011 года, опередив Ананда, Карлсена, Ароняна и Крамника. В октябре 2015 года он поднялся до пикового Эло 2816 и второй строчки рейтинга, а в 2020-е пережил яркое классическое возрождение — вновь вернулся на №2 в мире и дважды подряд боролся в турнирах претендентов (2022, 2024), разделив второе место в Торонто.',
+          'За доской Хикару чувствует себя свободнее всего в острой практической борьбе, где конкретный расчёт и выдержка перевешивают сухие схемы. Его отличают цепкая защита в хаотичных позициях и молниеносная реакция в обоюдном цейтноте: он ставит перед соперником неудобные задачи ход за ходом, пока не дрогнут либо позиция, либо часы.',
+          'В быстрых шахматах он стал главным гегемоном эпохи онлайн-турниров, выиграв пять подряд титулов Speed Chess Championship (2018–2022) и завоевав официальное звание чемпиона мира ФИДЕ по шахматам Фишера в Рейкьявике в 2022 году в армагеддоне против Яна Непомнящего. Став самым популярным шахматным стримером планеты, он открыл живую логику супергроссмейстеров для миллионов зрителей.',
         ],
         milestones: [
           { year: '2003', text: 'Получил звание гроссмейстера в 15 лет и 79 дней.' },
@@ -1644,8 +1694,10 @@ const GRANDMASTERS = [
         archetype: 'Fearless Attacking Tactician',
         lead: 'Refusing to compete in women-only events, Judit Polgár fought the strongest open field on earth and defeated eleven world champions.',
         paragraphs: [
-          'Raised in Budapest inside her father László’s celebrated educational experiment, Polgár became a grandmaster in December 1991 at fifteen years and four months—breaking Bobby Fischer’s record. From her earliest tournaments she aimed straight at the open elite, wielding sharp Sicilian lines and fearless sacrifices.',
-          'She remains the only woman ever to cross 2700 Elo and enter the overall top ten, peaking at 2735 (July 2005) and World #8. Along the way she beat Garry Kasparov, Anatoly Karpov, Viswanathan Anand, and Magnus Carlsen before retiring in 2014.',
+          'Born in Budapest in 1976, Judit Polgár grew up alongside her sisters Susan and Sofia inside her father László’s famed educational experiment, designed to prove that world-class mastery is cultivated rather than inherited. After winning the World Under-12 Boys’ Championship in 1988 and anchoring Hungary to two Women’s Olympiad gold medals, she earned the grandmaster title in December 1991 at fifteen years and four months—surpassing Bobby Fischer’s 33-year-old age record.',
+          'From adolescence onward, Polgár refused women-only events and tested herself exclusively against the strongest open field on earth. She won Hastings 1992–93 and Madrid 1994, finished clear second undefeated behind Viswanathan Anand at Wijk aan Zee 2003, and earned a place in the eight-player 2005 FIDE World Championship tournament in San Luis—becoming the only woman ever to compete directly for the overall world crown.',
+          'Her chess was direct, sharp, and relentlessly ambitious. Armed with dangerous Sicilian and King’s Indian setups, she welcomed tactical complications and sacrificed pawns or exchanges readily to pry open lines against the opposing king. Across classical and rapid play she defeated eleven current or former world champions, highlighted by her famous victory over Garry Kasparov in the 2002 Russia vs. Rest of the World match in Moscow.',
+          'Polgár remains the only woman in history to cross 2700 Elo and break into the overall World Top 10, peaking at World #8 and a rating of 2735 in July 2005. After retiring from tournament competition in 2014 as Hungary’s Olympic silver medalist in Tromsø, she has continued shaping global chess through educational initiatives, youth festivals, and sharp live commentary.',
         ],
         milestones: [
           { year: '1991', text: 'Became a grandmaster at 15 years and 4 months, eclipsing Bobby Fischer’s age record.' },
@@ -1674,8 +1726,10 @@ const GRANDMASTERS = [
         archetype: 'Бесстрашный атакующий тактик',
         lead: 'Отказавшись от женских турниров, Юдит Полгар сражалась исключительно с мировой элитой и обыграла одиннадцать чемпионов мира.',
         paragraphs: [
-          'Воспитанная в Будапеште в семье педагога Ласло Полгара, Юдит стала гроссмейстером в декабре 1991 года в 15 лет и 4 месяца, побив возрастной рекорд Бобби Фишера. С первых лет она играла в общих супертурнирах, делая ставку на острые сицилианские схемы и смелую атаку.',
-          'Она остаётся единственной женщиной, преодолевшей планку 2700 Эло и вошедшей в первую мировую десятку (пик 2735 в июле 2005-го, 8-е место в мире). Среди поверженных ею соперников — Каспаров, Карпов, Ананд и Карлсен.',
+          'Родившаяся в Будапеште в 1976 году, Юдит Полгар вместе со старшими сёстрами Жужей и Софией выросла в знаменитом педагогическом эксперименте отца Ласло Полгара, доказывавшего, что гениальность воспитывается трудом. Выиграв чемпионат мира среди мальчиков до 12 лет в 1988 году и дважды приведя сборную Венгрии к золоту женских Олимпиад, она стала гроссмейстером в декабре 1991 года в 15 лет и 4 месяца — побив возрастной рекорд Бобби Фишера, державшийся тридцать три года.',
+          'С юных лет Юдит принципиально отказалась от женских турниров и выступала исключительно в общих супертурнирах. Она выиграла Гастингс (1992–1993) и Мадрид (1994), заняла чистое второе место без поражений позади Вишванатана Ананда в Вейк-ан-Зее 2003 года и отобралась в финальную восьмёрку чемпионата мира ФИДЕ 2005 года в Сан-Луисе, став единственной женщиной, боровшейся за абсолютную корону.',
+          'Её стиль отличался прямой, бескомпромиссной атакующей энергией. Вооружённая острыми сицилианскими и староиндийскими схемами, Полгар смело шла на осложнения и жертвовала пешки или качество ради вскрытия линий к вражескому королю. В классике и рапиде она обыграла одиннадцать чемпионов мира, включая историческую победу над Гарри Каспаровым на московском матче «Россия против остального мира» в 2002 году.',
+          'Юдит Полгар остаётся единственной шахматисткой в истории, преодолевшей рубеж 2700 Эло и вошедшей в общую мировую десятку: её пик составил 8-е место в мире и рейтинг 2735 в июле 2005 года. Завершив игровую карьеру в 2014 году после командного серебра на Олимпиаде в Тромсё, она продолжает развивать мировые шахматы как педагог, организатор детских фестивалей и яркий комментатор.',
         ],
         milestones: [
           { year: '1991', text: 'Стала гроссмейстером в 15 лет и 4 месяца, превзойдя рекорд Бобби Фишера.' },
@@ -1700,8 +1754,9 @@ const GRANDMASTERS = [
  * Real-time WebGL 3D Curved Cylinder Deck Renderer (Ebony & Brass).
  * - Renders all visible grandmaster cards onto a single hardware-accelerated WebGL canvas
  * - Motionless refined static 3D resting poise (matching ref.mp4) with tactile 3D pointer/touch tilt
- * - C1-continuous cylindrical unroll during horizontal swipes (flatHalf = W * 0.50 -> zero snap/pop)
- *   with depth-of-field blur, subtle chromatic fringe & rim fade
+ * - Full-width convex cylindrical curvature during horizontal swipes (flatHalf = 0, cylR = 0.88 W)
+ *   blended smoothly across a wide curve (0..0.62) for sculptural arc bending with zero snap/pop,
+ *   plus depth-of-field blur, subtle chromatic fringe & rim fade
  * - Live procedural micro-etched antique-brass guilloché shader + crisp 2x portrait/typography
  *   composite + live animated Caveat handwriting layer + interactive touch halo ring
  * - Includes lightweight Canvas 2D fallback if WebGL is unavailable
@@ -1765,20 +1820,25 @@ void main() {
   float lx = (a_uv.x - 0.5) * W;
   float ly = (0.5 - a_uv.y) * H;
 
-  // C1-continuous wide cylinder with flatHalf = exact half-width of the card:
-  // At u_pos = 0 every vertex lies inside |xFlat| <= flatHalf (100% flat automatically),
-  // and incoming cards unroll pixel by pixel off the cylinder down to the last millimeter.
+  // Full-width convex cylinder (flatHalf = 0.0) blended smoothly across a wide 0..0.62 curve:
+  // mid-swipe visibly arcs in 3D while landing glides smoothly to flat resting poise with zero snap.
   float spacing = W * 1.24;
-  float flatHalf = W * 0.50;
-  float cylR = W * 0.78;
+  float cylR = W * 0.88;
 
   float centerXFlat = u_pos * spacing;
   float xFlat = centerXFlat + lx;
+  float bendAmt = smoothstep(0.0, 0.62, abs(u_pos));
 
   float vTheta;
-  vec3 p = cylMap(xFlat, ly, flatHalf, cylR, vTheta);
+  vec3 pCyl = cylMap(xFlat, ly, 0.0, cylR, vTheta);
   float cTheta;
-  vec3 pCenter = cylMap(centerXFlat, 0.0, flatHalf, cylR, cTheta);
+  vec3 pCylCenter = cylMap(centerXFlat, 0.0, 0.0, cylR, cTheta);
+
+  vec3 pFlat = vec3(xFlat, ly, 0.0);
+  vec3 pFlatCenter = vec3(centerXFlat, 0.0, 0.0);
+
+  vec3 p = mix(pFlat, pCyl, bendAmt);
+  vec3 pCenter = mix(pFlatCenter, pCylCenter, bendAmt);
 
   // Smoothly engage static 3D resting poise (matching ref.mp4) and interactive tilt around card center
   float flipAmt = u_isCenter > 0.5 ? smoothstep(0.0, 0.18, abs(u_flipY)) : 0.0;
@@ -1809,7 +1869,7 @@ void main() {
     p = pCenter + py;
   }
 
-  v_theta = vTheta;
+  v_theta = vTheta * bendAmt;
   v_poise = poiseAmt;
 
   // 3D front-face flip rotation (0 -> +PI/2) with subtle physical lift for Biography transition
@@ -1825,7 +1885,7 @@ void main() {
   }
 
   // Perspective camera: sculpted arc during swipe, matching CSS perspective during 3D card flip
-  float swipeCamZ = W * 2.05;
+  float swipeCamZ = W * 1.88;
   float flipCamZ = max(960.0, W * 3.10);
   float camZ = mix(swipeCamZ, flipCamZ, flipAmt);
   float persp = camZ / max(camZ - p.z, 1.0);
@@ -2926,7 +2986,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const BIO_HANDOFF = 0.46;
 const BIO_FLIP_LIFT = 1.055;
 const BIO_ANIM_MS = 760;
-const SWIPE_SPRING_OMEGA = 10.6;
+const SWIPE_SPRING_OMEGA = 9.6;
 
 class ChessCardsApp {
   constructor() {
@@ -2936,8 +2996,11 @@ class ChessCardsApp {
     this.audio = new TactileAudio();
     this._rafId = null;
     this._parallaxRafId = null;
+    this._parallaxScrollY = 0;
+    this._parallaxLastTime = performance.now();
     this._lastTickTime = performance.now();
     this._tick = this._tick.bind(this);
+    this._parallaxTick = this._parallaxTick.bind(this);
     this._transitionLockUntil = 0;
 
     // Single-progress driven Card <-> Biography 3D flip-and-expand choreography (0 = Card, 1 = Bio)
@@ -3220,8 +3283,7 @@ class ChessCardsApp {
     });
   }
 
-  _updateBioParallax() {
-    const scrollY = this.bioView.scrollTop || 0;
+  _renderBioParallax(scrollY = this._parallaxScrollY) {
     const entryOffset = (1 - smoothstep(0.68, 1.0, this.bioProgress)) * 36;
     for (let i = 0; i < this._parallaxItems.length; i++) {
       const item = this._parallaxItems[i];
@@ -3231,12 +3293,41 @@ class ChessCardsApp {
     }
   }
 
-  _scheduleBioParallax() {
-    if (this._parallaxRafId !== null) return;
-    this._parallaxRafId = requestAnimationFrame(() => {
+  _stopBioParallax() {
+    if (this._parallaxRafId !== null) {
+      cancelAnimationFrame(this._parallaxRafId);
       this._parallaxRafId = null;
-      this._updateBioParallax();
-    });
+    }
+  }
+
+  _wakeBioParallax() {
+    if (this._parallaxRafId === null) {
+      this._parallaxLastTime = performance.now();
+      this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
+    }
+  }
+
+  _parallaxTick(now) {
+    this._parallaxRafId = null;
+    if (this.bioProgress < 0.999) {
+      return;
+    }
+    const ts = now || performance.now();
+    const dt = clamp((ts - this._parallaxLastTime) / 1000, 0.001, 0.05);
+    this._parallaxLastTime = ts;
+
+    const targetScrollY = this.bioView.scrollTop || 0;
+    const ease = 1 - Math.exp(-11 * dt);
+    this._parallaxScrollY += (targetScrollY - this._parallaxScrollY) * ease;
+
+    if (Math.abs(targetScrollY - this._parallaxScrollY) < 0.08) {
+      this._parallaxScrollY = targetScrollY;
+      this._renderBioParallax(this._parallaxScrollY);
+      return;
+    }
+
+    this._renderBioParallax(this._parallaxScrollY);
+    this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
   }
 
   _buildRail() {
@@ -3345,6 +3436,8 @@ class ChessCardsApp {
 
     if (prog <= 0.0005) {
       // Settled on Card Stage
+      this._stopBioParallax();
+      this._parallaxScrollY = 0;
       this.appShell.dataset.view = 'card';
       this.cardStage.setAttribute('aria-hidden', 'false');
       this.bioView.setAttribute('aria-hidden', 'true');
@@ -3365,7 +3458,8 @@ class ChessCardsApp {
       this.bioView.style.cssText = '';
       this.bioInner.style.cssText = '';
       this._bioScrollFreeze = 0;
-      this._updateBioParallax();
+      this._parallaxScrollY = this.bioView.scrollTop || 0;
+      this._renderBioParallax(this._parallaxScrollY);
       return;
     }
 
@@ -3429,7 +3523,7 @@ class ChessCardsApp {
     this.bioInner.style.width = `${winW}px`;
     this.bioInner.style.opacity = textAlpha.toFixed(3);
     this.bioInner.style.transform = `translate3d(-50%, ${(textLift - this._bioScrollFreeze).toFixed(2)}px, 0)`;
-    this._updateBioParallax();
+    this._renderBioParallax(this._bioScrollFreeze);
   }
 
   setBioProgress(p) {
@@ -3463,6 +3557,7 @@ class ChessCardsApp {
         this._refreshCardCenter();
         this.bioView.scrollTop = 0;
         this._bioScrollFreeze = 0;
+        this._parallaxScrollY = 0;
       }
       this.view = 'bio';
       this.targetTilt.x = 0;
@@ -3474,7 +3569,9 @@ class ChessCardsApp {
     } else {
       if (this.bioProgress >= 0.999) {
         this._refreshCardCenter();
+        this._stopBioParallax();
         this._bioScrollFreeze = this.bioView.scrollTop || 0;
+        this._parallaxScrollY = this._bioScrollFreeze;
       }
       this.view = 'card';
     }
@@ -3574,11 +3671,13 @@ class ChessCardsApp {
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
 
-    // Passive scroll-linked parallax behind Biography text (zero idle rAF burn)
+    // Smooth dt-normalized damped scroll-parallax behind Biography text (stops cleanly at rest)
     this.bioView.addEventListener(
       'scroll',
       () => {
-        this._scheduleBioParallax();
+        if (this.bioProgress >= 0.999) {
+          this._wakeBioParallax();
+        }
       },
       { passive: true }
     );
