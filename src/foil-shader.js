@@ -33,6 +33,8 @@ uniform float u_pos;       // rel + offset
 uniform float u_offset;    // global carousel offset
 uniform float u_isCenter;  // 1.0 for active slot, 0.0 for side slots
 uniform vec2 u_tilt;       // interactive tilt (-1..+1)
+uniform float u_flipY;     // front-face 3D flip angle (rad, 0..PI/2)
+uniform float u_flipScale; // subtle physical lift during flip (1.0..1.055)
 
 varying vec2 v_uv;
 varying float v_theta;     // local cylinder wrap angle (rad)
@@ -43,17 +45,18 @@ void main() {
   float W = u_cardSize.x;
   float H = u_cardSize.y;
 
-  // Center card is dead-flat at rest; as swipe begins, flat plateau narrows smoothly into cylinder flanks
+  // Center card is dead-flat at rest; as swipe begins, smoothly arcs onto wide convex cylinder
   float swipeAmt = u_isCenter > 0.5
-    ? smoothstep(0.0, 0.24, abs(u_offset))
+    ? smoothstep(0.0, 0.22, abs(u_offset))
     : 1.0;
 
   // Local card coordinates (origin at card center, Y up)
   float lx = (a_uv.x - 0.5) * W;
   float ly = (0.5 - a_uv.y) * H;
 
-  // Flat interactive 3D tilt (active card only, fades smoothly out as swipe engages)
-  float tiltStrength = u_isCenter * (1.0 - swipeAmt);
+  // Flat interactive 3D tilt (active card only, fades out as swipe or flip engages)
+  float flipAmt = smoothstep(0.0, 0.06, abs(u_flipY));
+  float tiltStrength = u_isCenter * (1.0 - swipeAmt) * (1.0 - flipAmt);
   float rotY = u_tilt.x * 0.245 * tiltStrength;
   float rotX = -u_tilt.y * 0.195 * tiltStrength;
 
@@ -71,31 +74,39 @@ void main() {
     -lx * sy + tz1 * cy
   );
 
-  // Curved 3D vertical cylinder wrap (flat central plateau + circular bend flanks -> exact C1 continuous!)
-  float spacing = W * 1.16;
-  float flatHalf = mix(W * 0.52, W * 0.16, swipeAmt);
-  float cylR = min(W * 0.54, max(W * 0.40, u_vpSize.x * 0.38));
+  // Wide, gentle sculptural convex cylinder (matches ref.mp4 rounded arc with crisp outer rounded corners)
+  float spacing = W * 1.24;
+  float cylR = W * 1.06;
 
   float xFlat = u_pos * spacing + lx;
-  float ax = abs(xFlat);
   float sgn = xFlat < 0.0 ? -1.0 : 1.0;
+  float rawTheta = abs(xFlat) / max(cylR, 1.0);
+  float clampedTheta = min(rawTheta, 1.50);
 
-  float excess = max(0.0, ax - flatHalf);
-  float rawTheta = excess / max(cylR, 1.0);
-  float clampedTheta = min(rawTheta, 1.54);
-
-  float cylX = ax <= flatHalf
-    ? xFlat
-    : sgn * (flatHalf + cylR * sin(clampedTheta));
+  float cylX = sgn * cylR * sin(clampedTheta);
   float cylZ = cylR * (cos(clampedTheta) - 1.0);
   vec3 pCyl = vec3(cylX, ly, cylZ);
 
-  // Seamless blend between tilted flat card at rest and curved cylinder mesh during swipe
+  // Seamless blend between flat card at rest and wide curved cylinder during swipe
   vec3 p = mix(pFlat, pCyl, swipeAmt);
   v_theta = sgn * rawTheta * swipeAmt;
 
-  // Perspective camera tuned for sculptural arc foreshortening (matches ref.mp4)
-  float camZ = W * 1.65;
+  // 3D front-face flip rotation (0 -> +PI/2) with subtle physical lift for Biography transition
+  if (u_isCenter > 0.5 && abs(u_flipY) > 0.0001) {
+    float cf = cos(u_flipY);
+    float sf = sin(u_flipY);
+    vec3 pf = p * u_flipScale;
+    p = vec3(
+      pf.x * cf + pf.z * sf,
+      pf.y,
+      -pf.x * sf + pf.z * cf
+    );
+  }
+
+  // Perspective camera: sculpted arc during swipe, matching CSS perspective during 3D card flip
+  float swipeCamZ = W * 2.05;
+  float flipCamZ = max(960.0, W * 3.10);
+  float camZ = mix(swipeCamZ, flipCamZ, u_isCenter > 0.5 ? flipAmt : 0.0);
   float persp = camZ / max(camZ - p.z, 1.0);
 
   vec2 screenPx = p.xy * persp;
@@ -122,6 +133,7 @@ uniform float u_showHw;    // 1.0 to show handwriting texture, 0.0 to hide
 uniform float u_alpha;     // slot visibility opacity (0..1)
 uniform vec2 u_haloPos;    // normalized card UV (0..1)
 uniform float u_haloAlpha; // 0..1
+uniform float u_flipY;     // front-face 3D flip angle (drives live brass sheen sweep!)
 
 float sdRoundedBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
@@ -132,9 +144,9 @@ vec4 sampleCardBlurred(vec2 uv, float blurAmt) {
   if (blurAmt < 0.01) {
     return texture2D(u_cardTex, uv);
   }
-  float bx = blurAmt * 0.0155;
-  float by = blurAmt * 0.0042;
-  float chroma = blurAmt * 0.0075;
+  float bx = blurAmt * 0.0135;
+  float by = blurAmt * 0.0036;
+  float chroma = blurAmt * 0.0068;
 
   // 5-tap directional depth-of-field blur with subtle chromatic fringe on the curved edge
   vec4 c0 = texture2D(u_cardTex, uv);
@@ -172,7 +184,7 @@ vec4 sampleHwBlurred(vec2 hwUv, float blurAmt) {
 
 void main() {
   float bend = abs(v_theta);
-  if (bend > 1.56) discard;
+  if (bend > 1.52) discard;
 
   // Exact rounded rectangle SDF in CSS pixels
   vec2 pPx = (v_uv - 0.5) * u_cardSize;
@@ -185,8 +197,8 @@ void main() {
   float aspect = u_cardSize.x / max(u_cardSize.y, 1.0);
   vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 
-  // Effective tilt combines interactive pointer/touch tilt + cylinder curvature light sweep!
-  vec2 effTilt = u_tilt + vec2(sin(v_theta) * 0.68, 0.0);
+  // Effective tilt combines interactive pointer/touch tilt + cylinder curvature + 3D flip brass sheen sweep!
+  vec2 effTilt = u_tilt + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
   float tiltMag = min(1.35, length(effTilt));
 
   // Layer 1: Matte ebony base + micro-etched antique brass guilloché waves
@@ -245,7 +257,7 @@ void main() {
   color = mix(baseMetal + metalSheen * 0.35, color, smoothstep(0.08, 0.35, uv.y));
 
   // Layer 2: Crisp 2x Card Overlay (premultiplied alpha -> zero edge fringing!)
-  float blurAmt = smoothstep(0.24, 1.26, bend);
+  float blurAmt = smoothstep(0.32, 1.24, bend);
   vec4 overlay = sampleCardBlurred(v_uv, blurAmt);
   color = color * (1.0 - overlay.a) + overlay.rgb;
 
@@ -290,11 +302,12 @@ void main() {
   }
 
   // Sculptural cylinder edge dimming & seamless fade into deep ebony background
-  float rimShade = mix(1.0, 0.22, smoothstep(0.42, 1.44, bend));
-  float rimAlpha = smoothstep(1.54, 0.96, bend);
+  float rimShade = mix(1.0, 0.36, smoothstep(0.50, 1.38, bend));
+  float flipShade = mix(1.0, 0.72, smoothstep(0.45, 1.52, abs(u_flipY)));
+  float rimAlpha = smoothstep(1.52, 1.18, bend);
   float finalAlpha = cardMask * rimAlpha * u_alpha;
 
-  color *= rimShade;
+  color *= rimShade * flipShade;
   // Output premultiplied alpha for crisp anti-aliased edges
   gl_FragColor = vec4(color * finalAlpha, finalAlpha);
 }
@@ -405,6 +418,8 @@ export class CurvedDeckRenderer {
       alpha: gl.getUniformLocation(prog, 'u_alpha'),
       haloPos: gl.getUniformLocation(prog, 'u_haloPos'),
       haloAlpha: gl.getUniformLocation(prog, 'u_haloAlpha'),
+      flipY: gl.getUniformLocation(prog, 'u_flipY'),
+      flipScale: gl.getUniformLocation(prog, 'u_flipScale'),
     };
     this.mode = 'webgl';
   }
@@ -652,33 +667,37 @@ export class CurvedDeckRenderer {
     ctx.restore();
   }
 
-  renderScene({ slots, offset, tiltX, tiltY, haloPos, haloAlpha }) {
+  renderScene({ slots, offset, tiltX, tiltY, haloPos, haloAlpha, flipY = 0, flipScale = 1, deckAlpha = 1 }) {
     if (this.mode === 'webgl') {
       const gl = this.gl;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      if (deckAlpha <= 0.001) return;
+
       gl.useProgram(this.program);
 
       const u = this.uniforms;
       gl.uniform2f(u.vpSize, this.vpW, this.vpH);
       gl.uniform2f(u.cardSize, this.cardW, this.cardH);
       gl.uniform1f(u.offset, offset);
-      gl.uniform1f(u.radius, 24.0);
+      gl.uniform1f(u.radius, 26.0);
       const hwBox = this.getHandwritingBox();
       gl.uniform4f(u.hwRect, hwBox.uvRect[0], hwBox.uvRect[1], hwBox.uvRect[2], hwBox.uvRect[3]);
       gl.uniform1i(u.cardTex, 0);
       gl.uniform1i(u.hwTex, 1);
 
       // Draw back-to-front (outer curved cards first, center active card last)
-      // At rest (|offset| < 0.002), skip side cards completely so zero slivers peek behind center card
+      // At rest (|offset| < 0.006) or while flipping into Biography, skip side cards completely
       const absOff = Math.abs(offset);
-      const sideAlpha = Math.max(0, Math.min(1, (absOff - 0.006) / 0.10));
+      const sideAlpha = Math.abs(flipY) > 0.001
+        ? 0
+        : Math.max(0, Math.min(1, (absOff - 0.006) / 0.10));
       const ordered = slots
         .map((s) => ({ s, pos: s.rel + offset }))
         .filter((item) => {
           if (item.s.rel !== 0 && sideAlpha <= 0.001) return false;
-          return Math.abs(item.pos) < 1.32;
+          return Math.abs(item.pos) < 1.38;
         })
         .sort((a, b) => Math.abs(b.pos) - Math.abs(a.pos));
 
@@ -688,13 +707,15 @@ export class CurvedDeckRenderer {
 
         gl.uniform1f(u.pos, pos);
         gl.uniform1f(u.isCenter, isCenter ? 1.0 : 0.0);
-        gl.uniform1f(u.alpha, isCenter ? 1.0 : sideAlpha);
+        gl.uniform1f(u.alpha, (isCenter ? 1.0 : sideAlpha) * deckAlpha);
         gl.uniform2f(u.tilt, isCenter ? tiltX : 0.0, isCenter ? tiltY : 0.0);
         gl.uniform1f(u.seed, s.seed);
         gl.uniform1f(u.brassTone, s.brassTone);
         gl.uniform1f(u.showHw, s.showHw ? 1.0 : 0.0);
         gl.uniform2f(u.haloPos, haloPos.x, haloPos.y);
-        gl.uniform1f(u.haloAlpha, isCenter ? haloAlpha : 0.0);
+        gl.uniform1f(u.haloAlpha, isCenter && Math.abs(flipY) < 0.01 ? haloAlpha : 0.0);
+        gl.uniform1f(u.flipY, isCenter ? flipY : 0.0);
+        gl.uniform1f(u.flipScale, isCenter ? flipScale : 1.0);
 
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, s.overlayTex);
@@ -704,37 +725,44 @@ export class CurvedDeckRenderer {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.vertCount);
       }
     } else if (this.ctx2d) {
-      this._render2DFallback({ slots, offset });
+      this._render2DFallback({ slots, offset, flipY, flipScale, deckAlpha });
     }
   }
 
-  _render2DFallback({ slots, offset }) {
+  _render2DFallback({ slots, offset, flipY = 0, flipScale = 1, deckAlpha = 1 }) {
     const ctx = this.ctx2d;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.vpW, this.vpH);
+    if (deckAlpha <= 0.001) {
+      ctx.restore();
+      return;
+    }
 
     const ordered = slots
       .map((s) => ({ s, pos: s.rel + offset }))
-      .filter((item) => Math.abs(item.pos) < 1.25)
+      .filter((item) => (Math.abs(flipY) > 0.001 ? item.s.rel === 0 : Math.abs(item.pos) < 1.25))
       .sort((a, b) => Math.abs(b.pos) - Math.abs(a.pos));
 
     const hwBox = this.getHandwritingBox();
     for (let i = 0; i < ordered.length; i++) {
       const { s, pos } = ordered[i];
       const dist = Math.abs(pos);
-      const scaleX = Math.max(0.45, Math.cos(Math.min(1.1, dist * 0.9)));
-      const scaleY = 1 - dist * 0.12;
-      const cx = this.vpW * 0.5 + pos * this.cardW * 0.92;
+      const isCenter = s.rel === 0;
+      const flipCos = isCenter ? Math.max(0.001, Math.cos(Math.min(Math.PI * 0.499, Math.abs(flipY)))) : 1;
+      const sc = isCenter ? flipScale : 1;
+      const scaleX = Math.max(0.001, Math.cos(Math.min(1.0, dist * 0.85)) * flipCos * sc);
+      const scaleY = (1 - dist * 0.10) * sc;
+      const cx = this.vpW * 0.5 + pos * this.cardW * 0.96;
       const cy = this.vpH * 0.5;
       const w = this.cardW * scaleX;
       const h = this.cardH * scaleY;
 
       ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - dist * 0.85);
+      ctx.globalAlpha = Math.max(0, 1 - dist * 0.85) * deckAlpha;
       ctx.fillStyle = '#0d0a08';
       ctx.beginPath();
-      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, 24 * scaleX);
+      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, 26 * Math.min(1, scaleX));
       ctx.fill();
       ctx.clip();
       ctx.drawImage(s.overlayCanvas, cx - w * 0.5, cy - h * 0.5, w, h);

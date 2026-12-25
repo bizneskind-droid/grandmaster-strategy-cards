@@ -9,7 +9,7 @@
   --brass-muted: #9e8255;
   --brass-hairline: rgba(214, 178, 110, 0.22);
   --brass-hairline-soft: rgba(214, 178, 110, 0.12);
-  --card-w: min(352px, calc(100vw - 52px), calc((100svh - 216px) / 1.445));
+  --card-w: min(352px, calc(100vw - 52px), calc((100svh - 190px) / 1.445));
   --card-h: calc(var(--card-w) * 1.445);
 }
 
@@ -137,14 +137,13 @@ html, body {
 .lang-opt:focus-visible,
 .nav-arrow:focus-visible,
 .rail-pip:focus-visible,
-.bio-cue:focus-visible,
 .bio-back-btn:focus-visible,
 .bio-nav-btn:focus-visible {
   outline: 1px solid var(--brass);
   outline-offset: 4px;
 }
 
-/* === TWO-SCREEN VERTICAL TRANSITION SHELL (Card <-> Biography) === */
+/* === APP SHELL (Card Stage + Flip-and-Expand Back-of-Card Biography) === */
 .app-shell {
   position: fixed;
   inset: 0;
@@ -154,41 +153,19 @@ html, body {
   background: var(--bg-ebony);
 }
 
-.view-track {
-  width: 100%;
-  height: 200%;
-  display: flex;
-  flex-direction: column;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.app-shell[data-view="bio"] .view-track {
-  transform: translate3d(0, -50%, 0);
-}
-
-.view-track.is-dragging-v {
-  transition: none;
-}
-
-.view-pane {
-  width: 100%;
-  height: 50%;
-  flex: 0 0 50%;
-  position: relative;
-}
-
 /* === VIEW 1: MAIN CURVED 3D CARD STAGE === */
 .stage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
   display: grid;
-  grid-template-rows: minmax(42px, 1fr) auto minmax(114px, 1fr);
+  grid-template-rows: minmax(42px, 1fr) auto minmax(92px, 1fr);
   align-items: center;
   justify-items: center;
   padding:
     max(16px, env(safe-area-inset-top))
     0
-    max(20px, env(safe-area-inset-bottom))
+    max(22px, env(safe-area-inset-bottom))
     0;
   background: radial-gradient(ellipse 72% 62% at 50% 44%, var(--bg-ebony-mid) 0%, #0d0a08 46%, var(--bg-ebony) 100%);
   overflow: hidden;
@@ -385,43 +362,121 @@ html, body {
   background: var(--brass);
 }
 
-.bio-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
-  padding: 6px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--brass);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.bio-cue:hover {
-  color: var(--ivory);
-  transform: translateY(1px);
-}
-
-.bio-cue svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* === VIEW 2: DEDICATED EDITORIAL BIOGRAPHY SCREEN === */
+/* === VIEW 2: BACK-OF-CARD EDITORIAL BIOGRAPHY SCREEN === */
 .bio-view {
+  position: fixed;
+  z-index: 45;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: radial-gradient(ellipse 84% 68% at 50% 26%, #16110d 0%, #0e0a08 48%, #0a0807 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 178, 110, calc(0.46 * var(--bio-border-alpha, 0))),
+    inset 0 1px 0 rgba(242, 218, 168, calc(0.32 * var(--bio-border-alpha, 0))),
+    0 34px 86px -14px rgba(0, 0, 0, calc(0.92 * var(--bio-border-alpha, 0)));
+}
+
+.bio-view.is-animating {
+  visibility: visible;
+  will-change: transform, left, top, width, height, border-radius;
+}
+
+.bio-view.is-settled {
+  visibility: visible;
+  pointer-events: auto;
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  transform: none !important;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   touch-action: pan-y;
-  background: linear-gradient(180deg, #0b0807 0%, #110d0b 24%, #0b0907 100%);
-  border-top: 1px solid var(--brass-hairline-soft);
+  box-shadow: none;
+}
+
+.bio-card-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--bio-sheen-alpha, 0);
+  background: linear-gradient(
+    108deg,
+    transparent calc(var(--bio-sheen-pos, 50%) - 28%),
+    rgba(235, 210, 157, 0.16) calc(var(--bio-sheen-pos, 50%) - 6%),
+    rgba(246, 228, 186, 0.24) var(--bio-sheen-pos, 50%),
+    rgba(214, 178, 110, 0.09) calc(var(--bio-sheen-pos, 50%) + 12%),
+    transparent calc(var(--bio-sheen-pos, 50%) + 32%)
+  );
+}
+
+.bio-card-ornament {
+  position: absolute;
+  inset: 14px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: max(6px, calc(var(--bio-radius, 26px) - 10px));
+  border: 1px solid rgba(214, 178, 110, 0.22);
+  opacity: var(--bio-ornament-alpha, 0);
+}
+
+.bio-card-ornament::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: max(4px, calc(var(--bio-radius, 26px) - 16px));
+  border: 1px solid rgba(214, 178, 110, 0.10);
+}
+
+.bio-card-ornament::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(214, 178, 110, 0.28);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.bio-view.is-settled .bio-card-sheen,
+.bio-view.is-settled .bio-card-ornament {
+  display: none;
+}
+
+.bio-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.bio-view.is-animating .bio-inner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+.bio-view.is-animating .bio-sticky-bar {
+  opacity: var(--bio-sticky-alpha, 0);
+}
+
+.bio-view.is-settled .bio-inner {
+  position: static;
+  width: 100% !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .bio-sticky-bar {

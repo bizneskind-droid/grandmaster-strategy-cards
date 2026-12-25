@@ -5,6 +5,16 @@ import { TactileAudio } from './audio.js';
 
 const N = GRANDMASTERS.length;
 const mod = (i, n) => ((i % n) + n) % n;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const BIO_HANDOFF = 0.46;
+const BIO_FLIP_LIFT = 1.055;
+const BIO_ANIM_MS = 760;
 
 const BIO_META_LABELS = {
   en: { years: 'Years', origin: 'Origin' },
@@ -20,6 +30,18 @@ class ChessCardsApp {
     this._rafId = null;
     this._tick = this._tick.bind(this);
     this._transitionLockUntil = 0;
+
+    // Single-progress driven Card <-> Biography 3D flip-and-expand choreography (0 = Card, 1 = Bio)
+    this.bioProgress = 0;
+    this.bioAnim = {
+      active: false,
+      startTime: 0,
+      duration: BIO_ANIM_MS,
+      from: 0,
+      to: 0,
+    };
+    this._bioScrollFreeze = 0;
+    this._cardCenter = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.46 };
 
     // Cached layout dimensions
     this.vpW = window.innerWidth;
@@ -60,25 +82,26 @@ class ChessCardsApp {
 
     // Shell & Card Stage DOM
     this.appShell = document.getElementById('app-shell');
-    this.viewTrack = document.getElementById('view-track');
     this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
     this.cardShadow = document.getElementById('card-shadow');
     this.deckCanvas = document.getElementById('deck-canvas');
     this.ambientGlow = document.getElementById('ambient-glow');
+    this.deckFooter = document.getElementById('deck-footer');
     this.gmCaption = document.getElementById('gm-caption');
     this.gmName = document.getElementById('gm-name');
     this.gmSubtitle = document.getElementById('gm-subtitle');
     this.deckRail = document.getElementById('deck-rail');
-    this.bioCue = document.getElementById('bio-cue');
-    this.bioCueLabel = document.getElementById('bio-cue-label');
     this.langSwitch = document.getElementById('lang-switch');
     this.soundBtn = document.getElementById('sound-btn');
     this.navPrev = document.getElementById('nav-prev');
     this.navNext = document.getElementById('nav-next');
 
-    // Biography DOM (no photo, no signature game)
+    // Back-of-Card Biography DOM (no photo, no signature game)
     this.bioView = document.getElementById('bio-view');
+    this.bioInner = document.getElementById('bio-inner');
+    this.bioCardSheen = document.getElementById('bio-card-sheen');
+    this.bioCardOrnament = document.getElementById('bio-card-ornament');
     this.bioBackTop = document.getElementById('bio-back-top');
     this.bioBackTopLabel = document.getElementById('bio-back-top-label');
     this.bioBackBottom = document.getElementById('bio-back-bottom');
@@ -124,6 +147,7 @@ class ChessCardsApp {
     this._syncLanguageUI();
     this._syncAllSlots({ animateQuote: false, keepSideQuotes: false });
     this._syncBio();
+    this._applyBioProgress(0);
     this._renderScene();
 
     // Re-bake crisp overlays & run initial Caveat handwriting reveal once web fonts finish loading
@@ -169,7 +193,7 @@ class ChessCardsApp {
 
     slot.handwriting = new HandwritingReveal(hwCanvas, {
       onFrame: () => {
-        if (this.view === 'card') this._wake();
+        if (this.bioProgress < BIO_HANDOFF) this._wake();
       },
     });
     return slot;
@@ -181,7 +205,7 @@ class ChessCardsApp {
     const vpH = Math.max(360, Math.round(vpRect.height || window.innerHeight * 0.65));
 
     const maxFromW = window.innerWidth - 52;
-    const maxFromH = (window.innerHeight - 216) / 1.445;
+    const maxFromH = (window.innerHeight - 190) / 1.445;
     const cardW = Math.max(220, Math.min(352, Math.round(Math.min(maxFromW, maxFromH))));
     const cardH = Math.round(cardW * 1.445);
 
@@ -189,6 +213,10 @@ class ChessCardsApp {
     this.vpH = vpH;
     this.cardW = cardW;
     this.cardH = cardH;
+    this._cardCenter = {
+      x: vpRect.left + vpRect.width * 0.5,
+      y: vpRect.top + vpRect.height * 0.5,
+    };
     this.renderer.resize(vpW, vpH, cardW, cardH);
 
     const hwBox = this.renderer.getHandwritingBox();
@@ -349,7 +377,6 @@ class ChessCardsApp {
     this.navPrev.setAttribute('aria-label', ui.prevAria);
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
-    this.bioCueLabel.textContent = ui.scrollBio;
     this.bioBackTopLabel.textContent = ui.backToCard;
     this.bioBackBottomLabel.textContent = ui.backToCard;
 
@@ -414,39 +441,195 @@ class ChessCardsApp {
     this._wake();
   }
 
-  openBio() {
-    if (this.view === 'bio') return;
-    this.view = 'bio';
-    this._transitionLockUntil = performance.now() + 560;
-    this.audio.unlock();
-    this.audio.playPageFlip(1);
+  _refreshCardCenter() {
+    const vpRect = this.viewport.getBoundingClientRect();
+    if (vpRect.width > 0 && vpRect.height > 0) {
+      this._cardCenter = {
+        x: vpRect.left + vpRect.width * 0.5,
+        y: vpRect.top + vpRect.height * 0.5,
+      };
+    }
+  }
 
-    this.bioView.scrollTop = 0;
+  _applyBioProgress(p) {
+    const prog = clamp(p, 0, 1);
+
+    // Card Stage chrome (caption, rail pips, desktop chevrons) softly glides & fades out
+    const chromeAlpha = 1 - smoothstep(0.0, 0.24, prog);
+    this.deckFooter.style.opacity = chromeAlpha.toFixed(3);
+    this.deckFooter.style.transform = prog > 0.001
+      ? `translate3d(0, ${((1 - chromeAlpha) * 18).toFixed(2)}px, 0)`
+      : '';
+    this.navPrev.style.opacity = chromeAlpha.toFixed(3);
+    this.navNext.style.opacity = chromeAlpha.toFixed(3);
+
+    if (prog <= 0.0005) {
+      // Settled on Card Stage
+      this.appShell.dataset.view = 'card';
+      this.cardStage.setAttribute('aria-hidden', 'false');
+      this.bioView.setAttribute('aria-hidden', 'true');
+      this.bioView.classList.remove('is-animating', 'is-settled');
+      this.bioView.style.cssText = '';
+      this.bioInner.style.cssText = '';
+      this._bioScrollFreeze = 0;
+      return;
+    }
+
+    if (prog >= 0.9995) {
+      // Settled on full-viewport scrollable Biography
+      this.appShell.dataset.view = 'bio';
+      this.cardStage.setAttribute('aria-hidden', 'true');
+      this.bioView.setAttribute('aria-hidden', 'false');
+      this.bioView.classList.remove('is-animating');
+      this.bioView.classList.add('is-settled');
+      this.bioView.style.cssText = '';
+      this.bioInner.style.cssText = '';
+      this._bioScrollFreeze = 0;
+      return;
+    }
+
+    // Active flip-and-expand transition
+    if (prog < BIO_HANDOFF) {
+      // Phase A: Front WebGL card is flipping 0deg -> +90deg; back card stays hidden until exact edge-on handoff
+      this.bioView.classList.remove('is-animating', 'is-settled');
+      this.bioView.setAttribute('aria-hidden', 'true');
+      this.cardStage.setAttribute('aria-hidden', 'false');
+      return;
+    }
+
+    // Phase B: Back-of-card flips (-90deg -> 0deg) while expanding from exact card silhouette -> full viewport
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    const v = clamp((prog - BIO_HANDOFF) / 0.38, 0, 1);
+    const backDeg = -90 * (1 - Math.sin(v * Math.PI * 0.5));
+
+    const eRaw = clamp((prog - BIO_HANDOFF) / (1 - BIO_HANDOFF), 0, 1);
+    const expandT = eRaw < 0.5
+      ? 2 * eRaw * eRaw
+      : 1 - Math.pow(-2 * eRaw + 2, 2) / 2;
+
+    const startW = this.cardW * BIO_FLIP_LIFT;
+    const startH = this.cardH * BIO_FLIP_LIFT;
+    const curW = lerp(startW, winW, expandT);
+    const curH = lerp(startH, winH, expandT);
+    const curCX = lerp(this._cardCenter.x, winW * 0.5, expandT);
+    const curCY = lerp(this._cardCenter.y, winH * 0.5, expandT);
+    const curLeft = curCX - curW * 0.5;
+    const curTop = curCY - curH * 0.5;
+    const curRadius = 26 * (1 - expandT);
+    const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
+
+    const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
+    const textAlpha = smoothstep(0.66, 0.96, prog);
+    const stickyAlpha = smoothstep(0.90, 0.995, prog);
+    const ornamentAlpha = (1 - smoothstep(0.62, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.54, prog);
+    const sheenAlpha = Math.sin(v * Math.PI) * 0.9;
+    const sheenPos = lerp(92, 8, v);
+
+    this.bioView.classList.remove('is-settled');
+    this.bioView.classList.add('is-animating');
     this.bioView.setAttribute('aria-hidden', 'false');
     this.cardStage.setAttribute('aria-hidden', 'true');
-    this.viewTrack.classList.remove('is-dragging-v');
-    this.viewTrack.style.transform = '';
-    this.appShell.dataset.view = 'bio';
 
-    this.targetTilt.x = 0;
-    this.targetTilt.y = 0;
-    this.haloTargetAlpha = 0;
+    this.bioView.style.left = `${curLeft.toFixed(2)}px`;
+    this.bioView.style.top = `${curTop.toFixed(2)}px`;
+    this.bioView.style.width = `${curW.toFixed(2)}px`;
+    this.bioView.style.height = `${curH.toFixed(2)}px`;
+    this.bioView.style.borderRadius = `${curRadius.toFixed(2)}px`;
+    this.bioView.style.transform = `perspective(${perspPx}px) rotateY(${backDeg.toFixed(3)}deg)`;
+    this.bioView.style.setProperty('--bio-border-alpha', borderAlpha.toFixed(3));
+    this.bioView.style.setProperty('--bio-radius', `${curRadius.toFixed(2)}px`);
+    this.bioView.style.setProperty('--bio-ornament-alpha', ornamentAlpha.toFixed(3));
+    this.bioView.style.setProperty('--bio-sheen-alpha', sheenAlpha.toFixed(3));
+    this.bioView.style.setProperty('--bio-sheen-pos', `${sheenPos.toFixed(1)}%`);
+    this.bioView.style.setProperty('--bio-sticky-alpha', stickyAlpha.toFixed(3));
+
+    const textLift = (1 - textAlpha) * 16;
+    this.bioInner.style.width = `${winW}px`;
+    this.bioInner.style.opacity = textAlpha.toFixed(3);
+    this.bioInner.style.transform = `translate3d(-50%, ${(textLift - this._bioScrollFreeze).toFixed(2)}px, 0)`;
+  }
+
+  setBioProgress(p) {
+    this.bioAnim.active = false;
+    this._refreshCardCenter();
+    const prog = clamp(p, 0, 1);
+    this.bioProgress = prog;
+    this.view = prog >= 0.5 ? 'bio' : 'card';
+    if (prog > 0) {
+      this.tilt.x = 0;
+      this.tilt.y = 0;
+      this.targetTilt.x = 0;
+      this.targetTilt.y = 0;
+      this.haloAlpha = 0;
+      this.haloTargetAlpha = 0;
+      this.swipe.offset = 0;
+      this.swipe.targetOffset = 0;
+      this.swipe.velOffset = 0;
+    }
+    this._applyBioProgress(prog);
+    this._renderScene();
+  }
+
+  _animateBioTo(target, { playAudio = true } = {}) {
+    const dest = target >= 0.5 ? 1 : 0;
+    const from = this.bioProgress;
+    const dist = Math.abs(dest - from);
+
+    if (dest === 1) {
+      if (this.bioProgress <= 0.001) {
+        this._refreshCardCenter();
+        this.bioView.scrollTop = 0;
+        this._bioScrollFreeze = 0;
+      }
+      this.view = 'bio';
+      this.targetTilt.x = 0;
+      this.targetTilt.y = 0;
+      this.haloTargetAlpha = 0;
+      this.swipe.targetOffset = 0;
+      this.swipe.offset = 0;
+      this.swipe.velOffset = 0;
+    } else {
+      if (this.bioProgress >= 0.999) {
+        this._refreshCardCenter();
+        this._bioScrollFreeze = this.bioView.scrollTop || 0;
+      }
+      this.view = 'card';
+    }
+
+    if (dist < 0.001) {
+      this.bioAnim.active = false;
+      this.bioProgress = dest;
+      this._applyBioProgress(dest);
+      this._renderScene();
+      return;
+    }
+
+    const duration = Math.max(280, Math.round(dist * BIO_ANIM_MS));
+    this._transitionLockUntil = performance.now() + duration + 60;
+    if (playAudio) {
+      this.audio.unlock();
+      this.audio.playPageFlip(dest === 1 ? 1 : -1);
+    }
+
+    this.bioAnim.active = true;
+    this.bioAnim.startTime = performance.now();
+    this.bioAnim.duration = duration;
+    this.bioAnim.from = from;
+    this.bioAnim.to = dest;
+    this._wake();
+  }
+
+  openBio() {
+    if (this.bioAnim.active && this.bioAnim.to === 1) return;
+    if (this.view === 'bio' && this.bioProgress >= 0.999 && !this.bioAnim.active) return;
+    this._animateBioTo(1, { playAudio: this.bioProgress < 0.5 });
   }
 
   openCard() {
-    if (this.view === 'card') return;
-    this.view = 'card';
-    this._transitionLockUntil = performance.now() + 560;
-    this.audio.unlock();
-    this.audio.playPageFlip(-1);
-
-    this.bioView.setAttribute('aria-hidden', 'true');
-    this.cardStage.setAttribute('aria-hidden', 'false');
-    this.viewTrack.classList.remove('is-dragging-v');
-    this.viewTrack.style.transform = '';
-    this.appShell.dataset.view = 'card';
-
-    this._wake();
+    if (this.bioAnim.active && this.bioAnim.to === 0) return;
+    if (this.view === 'card' && this.bioProgress <= 0.001 && !this.bioAnim.active) return;
+    this._animateBioTo(0, { playAudio: this.bioProgress >= 0.5 });
   }
 
   _getCardRect() {
@@ -505,10 +688,9 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Buttons for card navigation & Card <-> Bio transition
+    // Buttons for card navigation & Biography return
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
-    this.bioCue.addEventListener('click', () => this.openBio());
     this.bioBackTop.addEventListener('click', () => this.openCard());
     this.bioBackBottom.addEventListener('click', () => this.openCard());
 
@@ -604,12 +786,12 @@ class ChessCardsApp {
       { passive: false }
     );
 
-    // Native touch pull-down at top of Biography -> interactive slide back to Card!
+    // Native touch pull-down at top of Biography -> live interactive 3D contract & flip back to Card!
     let bioTouch = { active: false, startX: 0, startY: 0, lastY: 0, lastTime: 0, vy: 0, pulling: false };
     this.bioView.addEventListener(
       'touchstart',
       (e) => {
-        if (this.view !== 'bio' || e.touches.length !== 1) return;
+        if (this.view !== 'bio' || this.bioAnim.active || e.touches.length !== 1) return;
         const t = e.touches[0];
         bioTouch.active = this.bioView.scrollTop <= 2;
         bioTouch.startX = t.clientX;
@@ -642,14 +824,18 @@ class ChessCardsApp {
           }
           if (dy > 8 && dy > Math.abs(dx) * 1.1) {
             bioTouch.pulling = true;
-            this.viewTrack.classList.add('is-dragging-v');
+            this._refreshCardCenter();
+            this._bioScrollFreeze = 0;
+            this.bioAnim.active = false;
           }
         }
 
         if (bioTouch.pulling) {
           e.preventDefault();
-          const pull = Math.max(0, Math.min(window.innerHeight, dy * 0.92));
-          this.viewTrack.style.transform = `translate3d(0, calc(-50% + ${pull.toFixed(1)}px), 0)`;
+          const dragDist = Math.min(460, window.innerHeight * 0.62);
+          this.bioProgress = clamp(1 - dy / dragDist, 0, 1);
+          this._applyBioProgress(this.bioProgress);
+          this._renderScene();
         }
       },
       { passive: false }
@@ -660,15 +846,14 @@ class ChessCardsApp {
         bioTouch.active = false;
         return;
       }
-      const dy = bioTouch.lastY - bioTouch.startY;
       const vy = bioTouch.vy;
       bioTouch.active = false;
       bioTouch.pulling = false;
-      this.viewTrack.classList.remove('is-dragging-v');
-      this.viewTrack.style.transform = '';
 
-      if (dy > 52 || vy > 0.35) {
-        this.openCard();
+      if (this.bioProgress < 0.78 || vy > 0.35) {
+        this._animateBioTo(0, { playAudio: true });
+      } else {
+        this._animateBioTo(1, { playAudio: false });
       }
     };
     this.bioView.addEventListener('touchend', endBioTouch, { passive: true });
@@ -676,7 +861,7 @@ class ChessCardsApp {
 
     // Desktop mouse hover tilt strictly scoped to the centered card rect
     this.cardStage.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || this.view !== 'card' || this.gesture.active) return;
+      if (e.pointerType !== 'mouse' || this.view !== 'card' || this.bioProgress > 0.001 || this.gesture.active) return;
       if (Math.abs(this.swipe.offset) > 0.06) return;
       const pt = this._cardPoint(e.clientX, e.clientY);
       if (pt.inside) {
@@ -706,7 +891,7 @@ class ChessCardsApp {
     // - Horizontal drag -> curved 3D cylindrical card swipe (ref.mp4!)
     // - Vertical UP drag -> live slide transition into Biography!
     this.cardStage.addEventListener('pointerdown', (e) => {
-      if (this.view !== 'card') return;
+      if (this.view !== 'card' || this.bioAnim.active) return;
       if (e.button && e.button !== 0) return;
       if (e.target.closest('button, .topbar-controls')) return;
 
@@ -771,7 +956,10 @@ class ChessCardsApp {
           try { this.cardStage.setPointerCapture(e.pointerId); } catch (_) {}
         } else if (dy < -11) {
           this.gesture.mode = 'bio-open';
-          this.viewTrack.classList.add('is-dragging-v');
+          this._refreshCardCenter();
+          this.bioView.scrollTop = 0;
+          this._bioScrollFreeze = 0;
+          this.bioAnim.active = false;
           this.targetTilt.x = 0;
           this.targetTilt.y = 0;
           this.haloTargetAlpha = 0;
@@ -792,8 +980,10 @@ class ChessCardsApp {
         this.swipe.offset = Math.max(-1.18, Math.min(1.18, dx / (this.cardW * 0.84)));
         this._wake();
       } else if (this.gesture.mode === 'bio-open') {
-        const dragY = Math.max(-window.innerHeight, Math.min(0, dy));
-        this.viewTrack.style.transform = `translate3d(0, ${dragY.toFixed(1)}px, 0)`;
+        const dragDist = Math.min(460, window.innerHeight * 0.62);
+        this.bioProgress = clamp(-dy / dragDist, 0, 1);
+        this._applyBioProgress(this.bioProgress);
+        this._wake();
       }
     });
 
@@ -801,7 +991,6 @@ class ChessCardsApp {
       if (!this.gesture.active || e.pointerId !== this.gesture.pointerId) return;
       clearTimeout(this.gesture.holdTimer);
       const mode = this.gesture.mode;
-      const dy = this.gesture.lastY - this.gesture.startY;
       const vx = this.gesture.vx;
       const vy = this.gesture.vy;
 
@@ -821,10 +1010,10 @@ class ChessCardsApp {
           this._wake();
         }
       } else if (mode === 'bio-open') {
-        this.viewTrack.classList.remove('is-dragging-v');
-        this.viewTrack.style.transform = '';
-        if (dy < -56 || vy < -0.35) {
-          this.openBio();
+        if (this.bioProgress > 0.24 || vy < -0.35) {
+          this._animateBioTo(1, { playAudio: true });
+        } else {
+          this._animateBioTo(0, { playAudio: false });
         }
       }
 
@@ -843,6 +1032,7 @@ class ChessCardsApp {
       this._rebakeAllOverlays();
       const gm = GRANDMASTERS[this.index][this.lang];
       this.slots[1].handwriting.setText(gm.quote, { instant: true });
+      this._applyBioProgress(this.bioProgress);
       this._renderScene();
     });
   }
@@ -853,8 +1043,21 @@ class ChessCardsApp {
     }
   }
 
-  _tick() {
+  _tick(now) {
     this._rafId = null;
+
+    // Advance Card <-> Biography 3D flip-and-expand animation
+    if (this.bioAnim.active) {
+      const elapsed = Math.max(0, (now || performance.now()) - this.bioAnim.startTime);
+      const t = clamp(elapsed / this.bioAnim.duration, 0, 1);
+      const eased = t * t * (3 - 2 * t);
+      this.bioProgress = lerp(this.bioAnim.from, this.bioAnim.to, eased);
+      if (t >= 1) {
+        this.bioProgress = this.bioAnim.to;
+        this.bioAnim.active = false;
+      }
+      this._applyBioProgress(this.bioProgress);
+    }
 
     // Smooth critically damped tilt settle
     const tiltEase = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 0.20 : 0.14;
@@ -895,6 +1098,7 @@ class ChessCardsApp {
     this._renderScene();
 
     const needsMore =
+      this.bioAnim.active ||
       isSwiping ||
       Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y) >= 0.0008 ||
       Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012 ||
@@ -915,14 +1119,29 @@ class ChessCardsApp {
       }
     }
 
+    const p = this.bioProgress;
     const tiltMag = Math.min(1, Math.hypot(this.tilt.x, this.tilt.y));
+    const flipGlowBoost = Math.sin(clamp(p / 0.9, 0, 1) * Math.PI) * 0.16;
     this.ambientGlow.style.setProperty('--glow-x', `${(50 + this.tilt.x * 16).toFixed(1)}%`);
     this.ambientGlow.style.setProperty('--glow-y', `${(44 + this.tilt.y * 12).toFixed(1)}%`);
-    this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.44).toFixed(3));
+    this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.44 + flipGlowBoost).toFixed(3));
 
-    // Gently fade floor shadow behind center card while curving away
-    const shadowAlpha = Math.max(0, 1 - Math.abs(this.swipe.offset) * 2.2);
-    this.cardShadow.style.opacity = shadowAlpha.toFixed(3);
+    // Gently fade floor shadow behind center card while curving away or flipping into Biography
+    const swipeShadow = Math.max(0, 1 - Math.abs(this.swipe.offset) * 2.2);
+    const flipShadow = 1 - smoothstep(0.0, BIO_HANDOFF, p);
+    this.cardShadow.style.opacity = (swipeShadow * flipShadow).toFixed(3);
+
+    // Front card WebGL flip kinematics: 0 -> +PI/2 over p in [0, 0.46], hidden once handed off to card back
+    let flipY = 0;
+    let flipScale = 1;
+    let deckAlpha = 1;
+    if (p >= BIO_HANDOFF) {
+      deckAlpha = 0;
+    } else if (p > 0.0005) {
+      const u = clamp(p / BIO_HANDOFF, 0, 1);
+      flipY = (Math.PI * 0.5) * (1 - Math.cos(u * Math.PI * 0.5));
+      flipScale = 1 + (BIO_FLIP_LIFT - 1) * Math.sin(u * Math.PI * 0.5);
+    }
 
     this.renderer.renderScene({
       slots: this.slots,
@@ -931,6 +1150,9 @@ class ChessCardsApp {
       tiltY: this.tilt.y,
       haloPos: this.haloPos,
       haloAlpha: this.haloAlpha,
+      flipY,
+      flipScale,
+      deckAlpha,
     });
   }
 }
