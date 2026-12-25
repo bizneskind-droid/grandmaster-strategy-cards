@@ -11,18 +11,18 @@
 :root {
   --bg-ebony: #0a0807;
   --bg-ebony-mid: #14100d;
-  --card-top: #0f0c0a;
+  --card-top: #100d0b;
   --card-bot: #090706;
   --ivory: #f5ede0;
-  --ivory-soft: rgba(245, 237, 224, 0.86);
-  --stone: #a79a88;
-  --stone-muted: rgba(167, 154, 136, 0.58);
+  --ivory-soft: rgba(242, 232, 217, 0.84);
+  --stone: rgba(212, 198, 178, 0.58);
+  --stone-muted: rgba(188, 172, 148, 0.38);
   --brass: #d6b26e;
-  --brass-bright: #dfc38a;
-  --brass-muted: #a88e64;
-  --brass-hairline: rgba(214, 178, 110, 0.18);
+  --brass-bright: #ebd29d;
+  --brass-muted: #9e8255;
+  --brass-hairline: rgba(214, 178, 110, 0.22);
   --brass-hairline-soft: rgba(214, 178, 110, 0.12);
-  --card-w: min(352px, calc(100vw - 36px));
+  --card-w: min(352px, calc(100vw - 44px), calc((100svh - 210px) / 1.445));
   --card-h: calc(var(--card-w) * 1.445);
   --card-radius: 24px;
 }
@@ -32,31 +32,30 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
+  margin: 0;
+  padding: 0;
+  scroll-behavior: smooth;
+  background: var(--bg-ebony);
+}
+
+body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  overflow-x: hidden;
   background: var(--bg-ebony);
   color: var(--ivory);
   font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-/* === SHARED FIXED TOP-RIGHT EDITORIAL CONTROLS === */
+/* === SHARED TOP-RIGHT EDITORIAL CONTROLS === */
 .topbar-controls {
   position: fixed;
-  top: max(20px, env(safe-area-inset-top));
-  right: max(24px, env(safe-area-inset-right));
+  top: max(22px, env(safe-area-inset-top));
+  right: max(26px, env(safe-area-inset-right));
   z-index: 60;
   display: inline-flex;
   align-items: center;
@@ -64,15 +63,16 @@ html, body {
 }
 
 .sound-btn {
-  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 4px;
   color: var(--brass-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, opacity 0.2s ease;
 }
 
 .sound-btn:hover {
@@ -80,9 +80,8 @@ html, body {
 }
 
 .sound-btn svg {
-  width: 18px;
-  height: 18px;
-  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 .sound-btn .icon-sound-off {
@@ -95,36 +94,31 @@ html, body {
 
 .sound-btn[aria-pressed="false"] .icon-sound-off {
   display: block;
-  color: rgba(168, 142, 100, 0.52);
+  opacity: 0.52;
 }
 
-.sound-btn[aria-pressed="false"]:hover .icon-sound-off {
-  color: var(--ivory);
-}
-
-/* Minimalist typographic EN / RU selector with sliding 1px antique-brass underline */
 .lang-switch {
   position: relative;
-  display: grid;
-  grid-template-columns: 28px 12px 28px;
+  display: inline-flex;
   align-items: center;
-  height: 26px;
+  gap: 7px;
+  padding-bottom: 4px;
 }
 
 .lang-opt {
-  appearance: none;
+  width: 26px;
+  height: 24px;
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0 0 3px;
+  color: rgba(208, 192, 168, 0.44);
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  color: rgba(168, 142, 100, 0.62);
-  cursor: pointer;
+  letter-spacing: 0.14em;
   text-align: center;
-  line-height: 1;
-  transition: color 0.22s ease;
+  cursor: pointer;
+  transition: color 0.2s ease;
 }
 
 .lang-opt:hover {
@@ -138,11 +132,7 @@ html, body {
 .lang-slash {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  font-weight: 400;
-  line-height: 1;
-  padding-bottom: 3px;
-  text-align: center;
-  color: rgba(168, 142, 100, 0.34);
+  color: rgba(214, 178, 110, 0.26);
   pointer-events: none;
   user-select: none;
 }
@@ -155,7 +145,7 @@ html, body {
   height: 1px;
   background: var(--brass);
   transform: translateX(0);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
@@ -174,10 +164,11 @@ html, body {
   outline-offset: 4px;
 }
 
-/* === MAIN CARD STAGE === */
+/* === SECTION 1: MAIN CARD STAGE (native document flow, 100svh) === */
 .stage {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
   display: grid;
   grid-template-rows: minmax(42px, 1fr) auto minmax(112px, 1fr);
   align-items: center;
@@ -185,48 +176,28 @@ html, body {
   padding:
     max(18px, env(safe-area-inset-top))
     max(22px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom))
+    max(22px, env(safe-area-inset-bottom))
     max(22px, env(safe-area-inset-left));
   background: radial-gradient(ellipse 72% 62% at 50% 44%, var(--bg-ebony-mid) 0%, #0d0a08 46%, var(--bg-ebony) 100%);
   overflow: hidden;
   user-select: none;
-  touch-action: none;
-  transform: translate3d(0, 0, 0) scale(1);
-  opacity: 1;
-  visibility: visible;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0s;
 }
 
-body.is-bio-open .stage {
-  transform: translate3d(0, -10vh, 0) scale(0.96);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.55s;
-}
-
-/* Subtle warm tungsten backdrop reacting strictly to interactive tilt (static at rest) */
 .ambient-glow {
   position: absolute;
   inset: -12%;
   pointer-events: none;
   background: radial-gradient(
-    circle 440px at var(--glow-x, 50%) var(--glow-y, 44%),
-    rgba(214, 178, 110, 0.085),
-    rgba(138, 102, 50, 0.032) 42%,
+    circle 420px at var(--glow-x, 50%) var(--glow-y, 44%),
+    rgba(214, 178, 110, 0.08),
+    rgba(138, 102, 50, 0.03) 42%,
     transparent 74%
   );
-  opacity: var(--glow-opacity, 0.55);
+  opacity: var(--glow-opacity, 0.5);
   z-index: 0;
 }
 
-/* === CAROUSEL STAGE === */
+/* === 3D CYLINDER CAROUSEL STAGE === */
 .carousel-stage {
   grid-row: 2;
   position: relative;
@@ -241,14 +212,15 @@ body.is-bio-open .stage {
 .deck-viewport {
   position: relative;
   width: 100%;
-  height: calc(var(--card-h) + 34px);
+  height: calc(var(--card-h) + 32px);
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 1320px;
-  perspective-origin: 50% 48%;
+  perspective: 1050px;
+  perspective-origin: 50% 50%;
   cursor: grab;
-  touch-action: none;
+  /* Native vertical scroll down to biography + horizontal swipe for cards! */
+  touch-action: pan-y;
 }
 
 .deck-viewport.is-dragging {
@@ -262,6 +234,7 @@ body.is-bio-open .stage {
   transform-style: preserve-3d;
   will-change: transform, opacity;
   pointer-events: none;
+  backface-visibility: hidden;
 }
 
 .card-slot.is-center {
@@ -278,12 +251,11 @@ body.is-bio-open .stage {
   transform-style: preserve-3d;
   will-change: transform;
   box-shadow:
-    0 36px 74px -20px rgba(0, 0, 0, 0.94),
-    0 14px 30px -10px rgba(0, 0, 0, 0.8),
-    0 0 1px rgba(214, 178, 110, 0.14);
+    0 32px 66px -20px rgba(0, 0, 0, 0.92),
+    0 12px 26px -10px rgba(0, 0, 0, 0.78),
+    0 0 1px rgba(214, 178, 110, 0.16);
 }
 
-/* Razor-thin champagne-brass bevel catching warm directional light when tilted */
 .card-bevel {
   position: absolute;
   inset: -1px;
@@ -291,10 +263,10 @@ body.is-bio-open .stage {
   padding: 1px;
   background:
     radial-gradient(
-      270px circle at var(--spec-x, 50%) var(--spec-y, 30%),
+      260px circle at var(--spec-x, 50%) var(--spec-y, 30%),
       rgba(235, 206, 148, calc(0.22 + var(--tilt-mag, 0) * 0.72)) 0%,
-      rgba(194, 152, 84, calc(0.14 + var(--tilt-mag, 0) * 0.34)) 30%,
-      rgba(168, 134, 82, 0.12) 58%,
+      rgba(194, 152, 84, calc(0.14 + var(--tilt-mag, 0) * 0.34)) 32%,
+      rgba(168, 134, 82, 0.12) 60%,
       rgba(120, 94, 58, 0.06) 100%
     );
   -webkit-mask:
@@ -319,7 +291,7 @@ body.is-bio-open .stage {
   isolation: isolate;
 }
 
-/* Layer 1: Live WebGL micro-etched antique brass guilloché foil canvas */
+/* Layer 1: High-performance WebGL micro-etched antique brass guilloché */
 .foil-canvas {
   position: absolute;
   inset: 0;
@@ -329,13 +301,13 @@ body.is-bio-open .stage {
   z-index: 1;
 }
 
-/* Layer 2: Stamped satin champagne-brass emblems (2 left, 3 right) */
+/* Layer 2: Stamped antique brass chess emblems (2 left, 3 right) */
 .foil-emblems {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 6;
   pointer-events: none;
-  transform: translate3d(calc(var(--tx, 0) * -3.5px), calc(var(--ty, 0) * -3.5px), 0);
+  transform: translate3d(calc(var(--tx, 0) * -3px), calc(var(--ty, 0) * -3px), 0);
 }
 
 .emblem-col {
@@ -343,60 +315,73 @@ body.is-bio-open .stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
 }
 
 .emblem-left {
-  top: 54px;
-  left: 18px;
+  top: 52px;
+  left: 17px;
+  gap: 14px;
 }
 
 .emblem-right {
-  top: 52px;
-  right: 18px;
+  top: 50px;
+  right: 17px;
   gap: 12px;
 }
 
 .foil-emblem {
-  width: 32px;
-  height: 30px;
+  width: 31px;
+  height: 28px;
   display: grid;
   place-items: center;
-  color: var(--brass-bright);
-  filter:
-    drop-shadow(0 1px 4px rgba(8, 6, 5, 0.95))
-    drop-shadow(0 0 1px rgba(8, 6, 5, 0.88));
-  opacity: 0.92;
+  color: hsl(calc(40 + var(--tx, 0) * 6), 58%, calc(72% + var(--tilt-mag, 0) * 8%));
+  filter: drop-shadow(0 1px 4px rgba(8, 6, 4, 0.92));
+  opacity: 0.94;
 }
 
 .foil-emblem svg {
   width: 100%;
   height: 100%;
-  display: block;
   overflow: visible;
 }
 
+.emblem-left .foil-emblem:nth-child(1) {
+  width: 34px;
+  height: 27px;
+}
+
 .emblem-left .foil-emblem:nth-child(2) {
-  opacity: 0.82;
+  width: 34px;
+  height: 26px;
+  opacity: 0.88;
+}
+
+.emblem-right .foil-emblem:nth-child(1) {
+  width: 31px;
+  height: 31px;
 }
 
 .emblem-right .foil-emblem:nth-child(2) {
-  opacity: 0.86;
+  width: 29px;
+  height: 29px;
+  opacity: 0.9;
 }
 
 .emblem-right .foil-emblem:nth-child(3) {
-  opacity: 0.74;
+  width: 28px;
+  height: 28px;
+  opacity: 0.84;
 }
 
-/* Layer 3: Laser-engraved intaglio portrait with generous headroom */
+/* Layer 3: Heroic bold warm silver-sepia intaglio portrait (full scale like reference!) */
 .portrait-wrap {
   position: absolute;
   left: 50%;
-  top: 44px;
-  width: 82%;
-  height: 64%;
-  transform: translate3d(calc(-50% + var(--tx, 0) * 5px), calc(var(--ty, 0) * 4px), 0);
-  z-index: 5;
+  top: 6px;
+  width: 108%;
+  height: 82%;
+  transform: translate3d(calc(-50% + var(--tx, 0) * 4.5px), calc(var(--ty, 0) * 3.5px), 0);
+  z-index: 4;
   pointer-events: none;
   display: flex;
   align-items: flex-start;
@@ -408,53 +393,52 @@ body.is-bio-open .stage {
   height: 100%;
   object-fit: contain;
   object-position: center top;
-  filter: contrast(1.04) drop-shadow(0 14px 22px rgba(5, 4, 3, 0.82));
   -webkit-user-drag: none;
 }
 
-/* Smooth lower matte ebony fade for crisp Elo and calligraphic quote legibility */
+/* Smooth lower ebony vignette so Elo & handwriting sit on deep matte black */
 .card-vignette {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 7;
   pointer-events: none;
   background:
     linear-gradient(
       180deg,
-      rgba(10, 8, 6, 0.28) 0%,
-      rgba(10, 8, 6, 0.0) 14%,
-      rgba(10, 8, 6, 0.0) 52%,
-      rgba(10, 8, 6, 0.78) 67%,
-      rgba(9, 7, 6, 0.96) 78%,
+      rgba(9, 7, 6, 0.34) 0%,
+      rgba(9, 7, 6, 0) 14%,
+      rgba(9, 7, 6, 0) 53%,
+      rgba(9, 7, 6, 0.78) 69%,
+      rgba(9, 7, 6, 0.97) 80%,
       #090706 100%
     );
 }
 
-/* Layer 4: Directional warm champagne specular glare appearing only on tilt */
+/* Interactive warm champagne-brass sheen (quiet at rest) */
 .card-glare {
   position: absolute;
   inset: 0;
   z-index: 12;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: calc(var(--tilt-mag, 0) * 0.62);
+  opacity: calc(0.10 + var(--tilt-mag, 0) * 0.44);
   background:
     radial-gradient(
-      260px circle at var(--spec-x, 50%) var(--spec-y, 30%),
-      rgba(235, 206, 148, 0.22) 0%,
-      rgba(194, 152, 84, 0.07) 38%,
+      240px circle at var(--spec-x, 50%) var(--spec-y, 30%),
+      rgba(240, 214, 158, 0.22) 0%,
+      rgba(214, 178, 110, 0.08) 38%,
       transparent 72%
     ),
     linear-gradient(
-      calc(124deg + var(--tx, 0) * 30deg),
-      transparent 30%,
-      rgba(245, 232, 205, 0.06) 49%,
-      rgba(214, 178, 110, 0.08) 53%,
+      calc(126deg + var(--tx, 0) * 30deg),
+      transparent 28%,
+      rgba(248, 232, 198, 0.055) 48%,
+      rgba(214, 178, 110, 0.065) 53%,
       transparent 70%
     );
 }
 
-/* Layer 5: Editorial card typography */
+/* Layer 5: Crisp card typography */
 .card-city {
   position: absolute;
   top: 20px;
@@ -466,16 +450,16 @@ body.is-bio-open .stage {
   font-weight: 500;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+  color: rgba(235, 216, 180, 0.84);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
-  color: rgba(226, 206, 168, 0.86);
-  text-shadow: 0 1px 8px rgba(8, 6, 5, 0.85);
   pointer-events: none;
 }
 
 .card-bottom {
   position: absolute;
   left: 22px;
-  right: 38px;
+  right: 40px;
   bottom: 18px;
   z-index: 14;
   pointer-events: none;
@@ -485,26 +469,26 @@ body.is-bio-open .stage {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .card-elo {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(44px, 13vw, 52px);
+  font-size: clamp(42px, 12vw, 52px);
   font-weight: 600;
-  line-height: 0.88;
+  line-height: 0.9;
   letter-spacing: -0.02em;
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--ivory);
-  text-shadow: 0 2px 16px rgba(6, 4, 3, 0.72);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.72);
 }
 
 .card-elo-unit {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  color: rgba(196, 174, 136, 0.74);
+  letter-spacing: 0.05em;
+  color: rgba(214, 194, 162, 0.64);
   white-space: nowrap;
 }
 
@@ -520,7 +504,6 @@ body.is-bio-open .stage {
   display: block;
 }
 
-/* Vertical edge tag along bottom-right */
 .card-edge-tag {
   position: absolute;
   right: 14px;
@@ -533,24 +516,24 @@ body.is-bio-open .stage {
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(192, 166, 122, 0.62);
+  color: rgba(218, 194, 148, 0.56);
   white-space: nowrap;
+  max-height: 220px;
   pointer-events: none;
 }
 
-/* Subtle warm brass touch spotlight ring while pressing/dragging */
 .pointer-halo {
   position: absolute;
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 1px solid rgba(223, 195, 138, 0.36);
-  background: radial-gradient(circle, rgba(223, 195, 138, 0.12), rgba(223, 195, 138, 0.02) 70%);
+  border: 1.25px solid rgba(235, 210, 158, 0.36);
+  background: radial-gradient(circle, rgba(235, 210, 158, 0.12), rgba(235, 210, 158, 0.02) 70%);
   transform: translate(-50%, -50%) scale(0.76);
   opacity: 0;
   pointer-events: none;
   z-index: 18;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .pointer-halo.is-visible {
@@ -558,15 +541,15 @@ body.is-bio-open .stage {
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* === DESKTOP NAV CHEVRONS (borderless antique brass) === */
+/* === DESKTOP NAV CHEVRONS === */
 .nav-arrow {
   position: relative;
   z-index: 15;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
   background: transparent;
-  color: rgba(168, 142, 100, 0.56);
+  color: rgba(214, 178, 110, 0.42);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -588,19 +571,19 @@ body.is-bio-open .stage {
   height: 22px;
 }
 
-/* === FOOTER CHROME === */
+/* === CARD STAGE FOOTER === */
 .deck-footer {
   grid-row: 3;
-  align-self: end;
   position: relative;
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   text-align: center;
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
+  padding-top: 8px;
 }
 
 .gm-caption {
@@ -608,7 +591,7 @@ body.is-bio-open .stage {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-height: 46px;
+  min-height: 44px;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
@@ -621,7 +604,7 @@ body.is-bio-open .stage {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 24px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: 0.01em;
   color: var(--ivory);
 }
@@ -634,17 +617,16 @@ body.is-bio-open .stage {
   color: var(--stone);
 }
 
-/* 10-bar hairline antique-brass deck indicator */
 .deck-rail {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .rail-pip {
-  width: 18px;
-  height: 16px;
+  width: 16px;
+  height: 18px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -658,112 +640,87 @@ body.is-bio-open .stage {
   content: '';
   display: block;
   width: 100%;
-  height: 1px;
-  background: rgba(214, 178, 110, 0.24);
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(214, 178, 110, 0.22);
   transition: background 0.24s ease, height 0.24s ease;
 }
 
 .rail-pip:hover::after {
-  background: rgba(214, 178, 110, 0.62);
+  background: rgba(235, 210, 158, 0.56);
 }
 
 .rail-pip.is-active {
-  width: 30px;
+  width: 28px;
 }
 
 .rail-pip.is-active::after {
-  height: 1.5px;
+  height: 2px;
   background: var(--brass);
 }
 
-/* Quiet editorial Biography scroll-down cue */
 .bio-cue {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 4px 10px 2px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(196, 170, 128, 0.72);
-  cursor: pointer;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.bio-cue:hover {
-  color: var(--ivory);
-  transform: translateY(1px);
-}
-
-.bio-cue svg {
-  width: 13px;
-  height: 13px;
-}
-
-/* === FULL-SCREEN BIOGRAPHY DOSSIER === */
-.bio-view {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  background:
-    radial-gradient(ellipse 84% 48% at 50% 0%, rgba(30, 23, 17, 0.96) 0%, #0e0b09 44%, #090706 100%);
-  transform: translate3d(0, 12vh, 0);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.55s;
-}
-
-body.is-bio-open .bio-view {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0s;
-}
-
-.bio-header {
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  display: flex;
-  align-items: center;
-  padding: max(20px, env(safe-area-inset-top)) 148px 16px max(24px, env(safe-area-inset-left));
-  background: rgba(11, 8, 6, 0.92);
-  border-bottom: 1px solid rgba(214, 178, 110, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.bio-back-btn {
-  appearance: none;
+  margin-top: 2px;
+  padding: 4px 10px;
   border: 0;
   background: transparent;
-  padding: 0;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  color: var(--brass-muted);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brass-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.bio-cue:hover {
+  color: var(--brass-bright);
+  transform: translateY(1px);
+}
+
+.bio-cue svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* === SECTION 2: CLEAN EDITORIAL BIOGRAPHY (native smooth scroll!) === */
+.bio-view {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  background: linear-gradient(180deg, #0b0807 0%, #110d0b 24%, #0b0907 100%);
+  border-top: 1px solid var(--brass-hairline-soft);
+}
+
+.bio-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(36px, env(safe-area-inset-top)) 28px max(64px, env(safe-area-inset-bottom));
+}
+
+.bio-top-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 34px;
+}
+
+.bio-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--brass);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: color 0.2s ease, transform 0.2s ease;
 }
@@ -778,80 +735,34 @@ body.is-bio-open .bio-view {
   height: 14px;
 }
 
-.bio-container {
-  width: 100%;
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 20px max(24px, env(safe-area-inset-right)) max(64px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-}
-
 .bio-hero {
-  display: flex;
-  align-items: flex-end;
-  gap: 28px;
-  margin-bottom: 30px;
-}
-
-/* Miniature ebony + antique-brass framed intaglio portrait plate */
-.bio-portrait-frame {
-  position: relative;
-  flex-shrink: 0;
-  width: 140px;
-  height: 164px;
-  border-radius: 10px;
-  border: 1px solid rgba(214, 178, 110, 0.34);
-  background:
-    radial-gradient(ellipse 76% 68% at 50% 42%, rgba(214, 178, 110, 0.26) 0%, rgba(124, 94, 52, 0.14) 56%, rgba(14, 11, 9, 0.96) 100%),
-    linear-gradient(180deg, #17120e 0%, #0b0807 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(245, 232, 206, 0.05),
-    0 18px 40px -14px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-  padding: 10px 6px 0;
-}
-
-.bio-portrait {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-  object-position: center top;
-  filter: contrast(1.05) drop-shadow(0 8px 14px rgba(6, 4, 3, 0.72));
-}
-
-.bio-hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 4px;
-  min-width: 0;
+  margin-bottom: 28px;
 }
 
 .bio-title {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--brass);
+  margin-bottom: 10px;
 }
 
 .bio-name {
   margin: 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(34px, 5vw, 52px);
+  font-size: clamp(36px, 6vw, 56px);
   font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
   color: var(--ivory);
 }
 
-/* 4-cell hairline-bordered metadata strip */
 .bio-meta-strip {
-  margin: 0 0 34px;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 34px;
   border-top: 1px solid var(--brass-hairline);
   border-bottom: 1px solid var(--brass-hairline);
 }
@@ -887,42 +798,41 @@ body.is-bio-open .bio-view {
   font-weight: 500;
   line-height: 1.35;
   color: var(--ivory);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Lead pull-quote */
 .bio-lead {
   margin: 0 0 28px;
   padding: 2px 0 2px 22px;
   border-left: 2px solid var(--brass);
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
-  font-size: 22px;
+  font-size: clamp(22px, 3.2vw, 27px);
   font-weight: 500;
-  line-height: 1.48;
+  line-height: 1.44;
   color: var(--ivory);
 }
 
-/* Monograph paragraphs */
 .bio-prose {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-bottom: 40px;
+  max-width: 62ch;
+  margin-bottom: 42px;
 }
 
 .bio-prose p {
-  margin: 0;
+  margin: 0 0 18px;
   font-family: 'Manrope', sans-serif;
   font-size: 15.5px;
   font-weight: 400;
-  line-height: 1.78;
-  color: rgba(242, 234, 222, 0.88);
+  line-height: 1.8;
+  color: var(--ivory-soft);
 }
 
-/* Career milestones */
+.bio-prose p:last-child {
+  margin-bottom: 0;
+}
+
 .bio-section {
-  margin-bottom: 42px;
+  margin-bottom: 44px;
 }
 
 .bio-section-heading {
@@ -944,16 +854,16 @@ body.is-bio-open .bio-view {
 
 .bio-milestone-row {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 74px 1fr;
   gap: 18px;
+  align-items: baseline;
   padding: 15px 0;
   border-bottom: 1px solid var(--brass-hairline-soft);
-  align-items: baseline;
 }
 
 .bio-milestone-year {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--brass);
@@ -963,118 +873,26 @@ body.is-bio-open .bio-view {
 .bio-milestone-text {
   font-family: 'Manrope', sans-serif;
   font-size: 14.5px;
-  font-weight: 400;
-  line-height: 1.62;
-  color: rgba(242, 234, 222, 0.88);
-}
-
-/* Signature Game Folio Box */
-.bio-folio {
-  border: 1px solid rgba(214, 178, 110, 0.3);
-  border-radius: 12px;
-  padding: 26px 28px;
-  background: linear-gradient(160deg, rgba(22, 17, 13, 0.92) 0%, rgba(11, 9, 7, 0.98) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(235, 206, 148, 0.08),
-    0 22px 46px -22px rgba(0, 0, 0, 0.88);
-  margin-bottom: 48px;
-}
-
-.bio-folio-kicker {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--brass);
-  margin-bottom: 12px;
-}
-
-.bio-folio-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 18px;
-  margin-bottom: 10px;
-}
-
-.bio-folio-title {
-  margin: 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--ivory);
-}
-
-.bio-folio-event {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  color: var(--stone);
-  letter-spacing: 0.03em;
-}
-
-.bio-folio-opening {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  font-family: 'Manrope', sans-serif;
-  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--ivory-soft);
-  margin-bottom: 18px;
 }
 
-.bio-folio-opening-label {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--brass-muted);
-}
-
-.bio-folio-moves {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.65;
-  color: var(--brass-bright);
-  padding: 14px 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(214, 178, 110, 0.16);
-  background: rgba(8, 6, 5, 0.72);
-  margin-bottom: 16px;
-  overflow-x: auto;
-}
-
-.bio-folio-note {
-  margin: 0;
-  font-family: 'Manrope', sans-serif;
-  font-size: 14.5px;
-  font-weight: 400;
-  line-height: 1.68;
-  color: rgba(235, 226, 212, 0.8);
-}
-
-/* Bio footer navigation */
 .bio-footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 18px;
-  padding-top: 26px;
+  gap: 16px;
+  padding-top: 24px;
   border-top: 1px solid var(--brass-hairline);
 }
 
 .bio-nav-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 6px 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
   color: var(--ivory);
   transition: color 0.2s ease;
@@ -1130,7 +948,7 @@ body.is-bio-open .bio-view {
   }
 
   .stage {
-    padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
   }
 
   .nav-arrow {
@@ -1145,19 +963,8 @@ body.is-bio-open .bio-view {
     width: 24px;
   }
 
-  .bio-header {
-    padding: max(16px, env(safe-area-inset-top)) 134px 14px 18px;
-  }
-
   .bio-container {
-    padding: 16px 18px max(48px, env(safe-area-inset-bottom));
-  }
-
-  .bio-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-    margin-bottom: 24px;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom));
   }
 
   .bio-meta-strip {
@@ -1184,7 +991,7 @@ body.is-bio-open .bio-view {
   }
 
   .bio-lead {
-    font-size: 20px;
+    font-size: 21px;
     padding-left: 16px;
   }
 
@@ -1193,13 +1000,9 @@ body.is-bio-open .bio-view {
     gap: 12px;
   }
 
-  .bio-folio {
-    padding: 20px 18px;
-  }
-
   .bio-footer {
     grid-template-columns: 1fr 1fr;
-    gap: 16px 12px;
+    gap: 18px 12px;
   }
 
   .bio-back-bottom {
@@ -1228,64 +1031,10 @@ body.is-bio-open .bio-view {
   }
 }
 
-@media (max-height: 700px) {
-  :root {
-    --card-w: min(296px, calc(100vw - 36px), calc((100dvh - 190px) / 1.445));
-  }
-
-  .stage {
-    grid-template-rows: minmax(28px, 1fr) auto minmax(98px, 1fr);
-  }
-
-  .deck-footer {
-    gap: 8px;
-  }
-
-  .gm-name {
-    font-size: 21px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage,
-  .bio-view,
-  .lang-underline,
-  .gm-caption,
-  .rail-pip::after {
-    transition-duration: 0.01ms !important;
-  }
-}
-
 </style>
 </head>
 <body>
-  <!-- Subtle optical dispersion filters applied strictly during active circular swipe motion -->
-  <svg class="svg-defs" aria-hidden="true" width="0" height="0">
-    <defs>
-      <filter id="swipe-chroma-left" x="-10%" y="-6%" width="120%" height="112%" color-interpolation-filters="sRGB">
-        <feColorMatrix in="SourceGraphic" type="matrix"
-          values="1 0 0 0 0  0 0.35 0 0 0  0 0 0 0 0  0 0 0 1 0" result="warm" />
-        <feColorMatrix in="SourceGraphic" type="matrix"
-          values="0 0 0 0 0  0 0.65 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cool" />
-        <feOffset id="chroma-left-warm" in="warm" dx="-3" dy="0" result="warm-shift" />
-        <feOffset id="chroma-left-cool" in="cool" dx="3" dy="0" result="cool-shift" />
-        <feComposite in="warm-shift" in2="cool-shift" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="merged" />
-        <feGaussianBlur id="chroma-left-blur" in="merged" stdDeviation="1.2 0.2" />
-      </filter>
-      <filter id="swipe-chroma-right" x="-10%" y="-6%" width="120%" height="112%" color-interpolation-filters="sRGB">
-        <feColorMatrix in="SourceGraphic" type="matrix"
-          values="1 0 0 0 0  0 0.35 0 0 0  0 0 0 0 0  0 0 0 1 0" result="warm" />
-        <feColorMatrix in="SourceGraphic" type="matrix"
-          values="0 0 0 0 0  0 0.65 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cool" />
-        <feOffset id="chroma-right-warm" in="warm" dx="3" dy="0" result="warm-shift" />
-        <feOffset id="chroma-right-cool" in="cool" dx="-3" dy="0" result="cool-shift" />
-        <feComposite in="warm-shift" in2="cool-shift" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="merged" />
-        <feGaussianBlur id="chroma-right-blur" in="merged" stdDeviation="1.2 0.2" />
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- Minimalist fixed top-right controls shared by Card Stage and Biography Dossier -->
+  <!-- Fixed quiet top-right controls shared across the page -->
   <div class="topbar-controls" aria-label="Display controls">
     <button class="sound-btn" id="sound-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
       <svg class="icon-sound-on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1307,8 +1056,8 @@ body.is-bio-open .bio-view {
     </div>
   </div>
 
-  <!-- Main Card Stage -->
-  <div class="stage" id="card-stage">
+  <!-- Section 1: Main 3D Card Stage (full viewport height, normal document flow) -->
+  <section class="stage" id="card-stage" aria-label="Grandmaster strategy card">
     <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
 
     <main class="carousel-stage" id="carousel-stage">
@@ -1346,29 +1095,24 @@ body.is-bio-open .bio-view {
         <span id="bio-cue-label">Biography</span>
       </button>
     </footer>
-  </div>
+  </section>
 
-  <!-- Full-screen Scrollable Biography Dossier -->
-  <section class="bio-view" id="bio-view" aria-label="Grandmaster biography dossier" aria-hidden="true">
-    <header class="bio-header" id="bio-header">
-      <button class="bio-back-btn" id="bio-back-top" type="button">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-        </svg>
-        <span id="bio-back-top-label">Back to card</span>
-      </button>
-    </header>
-
+  <!-- Section 2: Clean Editorial Biography Dossier (directly below in native smooth scroll) -->
+  <section class="bio-view" id="bio-view" aria-label="Grandmaster biography">
     <div class="bio-container">
-      <div class="bio-hero">
-        <div class="bio-portrait-frame">
-          <img class="bio-portrait" id="bio-portrait" alt="" draggable="false" />
-        </div>
-        <div class="bio-hero-copy">
-          <div class="bio-title" id="bio-title"></div>
-          <h1 class="bio-name" id="bio-name"></h1>
-        </div>
+      <div class="bio-top-row">
+        <button class="bio-back-btn" id="bio-back-top" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
+          </svg>
+          <span id="bio-back-top-label">Back to card</span>
+        </button>
       </div>
+
+      <header class="bio-hero">
+        <div class="bio-title" id="bio-title"></div>
+        <h1 class="bio-name" id="bio-name"></h1>
+      </header>
 
       <dl class="bio-meta-strip" id="bio-meta-strip">
         <div class="bio-meta-cell">
@@ -1396,20 +1140,6 @@ body.is-bio-open .bio-view {
       <section class="bio-section" aria-labelledby="bio-milestones-heading">
         <h2 class="bio-section-heading" id="bio-milestones-heading">Career milestones</h2>
         <ol class="bio-milestones" id="bio-milestones"></ol>
-      </section>
-
-      <section class="bio-folio" aria-labelledby="bio-game-heading">
-        <div class="bio-folio-kicker" id="bio-game-heading">Signature game</div>
-        <div class="bio-folio-header">
-          <h2 class="bio-folio-title" id="bio-game-title"></h2>
-          <div class="bio-folio-event" id="bio-game-event"></div>
-        </div>
-        <div class="bio-folio-opening">
-          <span class="bio-folio-opening-label" id="bio-game-opening-label">Opening</span>
-          <span id="bio-game-opening"></span>
-        </div>
-        <div class="bio-folio-moves" id="bio-game-moves"></div>
-        <p class="bio-folio-note" id="bio-game-note"></p>
       </section>
 
       <footer class="bio-footer">
@@ -2272,9 +2002,11 @@ const GRANDMASTERS = [
 
 
 /**
- * Real-time WebGL micro-etched antique brass & champagne-gold guilloché foil renderer.
- * Renders warm matte ebony grooves with satin brass hairline ridges responding solely
- * to interactive 3D tilt (zero idle time drift). Includes a warm brass Canvas 2D fallback.
+ * High-performance WebGL micro-etched antique brass & champagne-gold guilloché shader.
+ * Optimized for 60-120 FPS on mobile and desktop:
+ * - Renders at clean 1x logical resolution (capped) and only redraws when tilt/seed changes
+ * - Zero idle drift; warm satin gleam at rest, rich antique gold sheen under interactive tilt
+ * - Includes lightweight Canvas 2D fallback
  */
 
 const VERT_SRC = `
@@ -2287,120 +2019,77 @@ void main() {
 `;
 
 const FRAG_SRC = `
-precision highp float;
+precision mediump float;
 varying vec2 v_uv;
 
-uniform vec2 u_tilt;      // (-1..1, -1..1) interactive card tilt angle
-uniform float u_seed;     // unique wave topography per grandmaster
-uniform float u_brassTone; // subtle warm bronze-to-champagne shift (-1..1)
-uniform vec2 u_res;
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
-}
+uniform vec2 u_tilt;
+uniform float u_seed;
+uniform float u_brassTone;
+uniform float u_aspect;
 
 void main() {
   vec2 uv = v_uv;
-  float aspect = u_res.x / max(u_res.y, 1.0);
-  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  vec2 p = vec2((uv.x - 0.5) * u_aspect, uv.y - 0.5);
 
-  // Matte brushed ebony metal base (#090706 -> #0f0c0a)
-  float brushed = (noise(vec2(uv.x * 16.0, uv.y * 460.0)) - 0.5) * 0.015;
-  float microGrain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.010;
-  vec3 ebonyBot = vec3(0.035, 0.027, 0.024);
-  vec3 ebonyTop = vec3(0.059, 0.047, 0.039);
-  vec3 baseMetal = mix(ebonyBot, ebonyTop, smoothstep(0.05, 0.92, uv.y)) + brushed + microGrain;
+  // Smooth matte ebony base (#090706 -> #0f0c0a)
+  vec3 baseMetal = mix(vec3(0.035, 0.027, 0.023), vec3(0.062, 0.049, 0.040), smoothstep(0.05, 0.92, uv.y));
 
-  // Precision micro-etched guilloché / moiré hairline waves (unique per grandmaster)
+  // Fast micro-etched guilloché / moiré hairline waves
   float s = u_seed;
-  vec2 q = p * 2.35;
-  float warp1 = sin(q.x * 2.2 + s + 0.6 * sin(q.y * 2.7 - s * 0.7)) * 0.36;
-  float warp2 = cos(q.y * 2.9 - s * 1.1 + 0.65 * cos(q.x * 2.3 + s)) * 0.30;
-  float warp3 = sin((q.x * 1.5 - q.y * 1.9) + s * 0.5) * 0.18;
+  vec2 q = p * 2.3;
+  float warp1 = sin(q.x * 2.2 + s + 0.55 * sin(q.y * 2.6 - s * 0.7)) * 0.35;
+  float warp2 = cos(q.y * 2.8 - s * 1.1 + 0.6 * cos(q.x * 2.2 + s)) * 0.28;
 
-  float freqA = 264.0;
-  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + u_tilt.x * 0.014) * freqA;
-  float ridgeA = pow(smoothstep(0.30, 0.92, 0.5 + 0.5 * sin(phaseA)), 2.5);
+  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + u_tilt.x * 0.014) * 250.0;
+  float rA = smoothstep(0.32, 0.92, 0.5 + 0.5 * sin(phaseA));
+  rA = rA * rA;
 
-  float freqB = 220.0;
-  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 + warp3 * 0.20 - u_tilt.y * 0.011) * freqB;
-  float ridgeB = pow(smoothstep(0.36, 0.94, 0.5 + 0.5 * sin(phaseB)), 3.0);
+  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 - u_tilt.y * 0.011) * 208.0;
+  float rB = smoothstep(0.38, 0.94, 0.5 + 0.5 * sin(phaseB));
+  rB = rB * rB * rB;
 
-  float grooves = max(ridgeA, ridgeB * 0.62);
-  float slope = cos(phaseA) * 0.65 + cos(phaseB) * 0.35;
+  float grooves = max(rA, rB * 0.58);
 
-  // Upper flank wave pools framing the intaglio portrait with restrained dark corners
-  float rightCluster = exp(-dot((uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0), (uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0)) * 9.0);
-  float topCluster   = exp(-dot((uv - vec2(0.52, 0.86)) * vec2(1.08, 1.22), (uv - vec2(0.52, 0.86)) * vec2(1.08, 1.22)) * 11.2);
-  float leftCluster  = exp(-dot((uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05), (uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05)) * 10.0) * 0.76;
-  float waveRegion = clamp(rightCluster * 1.2 + topCluster * 0.9 + leftCluster, 0.0, 1.0);
-  waveRegion *= smoothstep(0.28, 0.55, uv.y);
+  // Upper flank pools behind the portrait
+  vec2 dR = (uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0);
+  vec2 dT = (uv - vec2(0.52, 0.86)) * vec2(1.08, 1.2);
+  vec2 dL = (uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05);
+  float waveRegion = clamp(
+    exp(-dot(dR, dR) * 8.8) * 1.2 +
+    exp(-dot(dT, dT) * 10.8) * 0.88 +
+    exp(-dot(dL, dL) * 9.8) * 0.76,
+    0.0, 1.0
+  ) * smoothstep(0.28, 0.54, uv.y);
 
-  // Specular highlights driven strictly by interactive tilt (zero idle drift)
-  vec2 lightPos1 = vec2(0.68 + u_tilt.x * 0.46, 0.74 - u_tilt.y * 0.38);
-  vec2 lightPos2 = vec2(0.22 - u_tilt.x * 0.34, 0.66 + u_tilt.y * 0.30);
+  // Interactive specular pools (dead still when u_tilt = 0)
+  vec2 l1 = (uv - vec2(0.68 + u_tilt.x * 0.46, 0.74 - u_tilt.y * 0.38)) * vec2(1.08, 1.25);
+  vec2 l2 = (uv - vec2(0.22 - u_tilt.x * 0.34, 0.66 + u_tilt.y * 0.30)) * vec2(1.2, 1.2);
+  float spec1 = exp(-dot(l1, l1) * 7.4);
+  float spec2 = exp(-dot(l2, l2) * 8.8) * 0.56;
 
-  float d1 = length((uv - lightPos1) * vec2(1.08, 1.28));
-  float d2 = length((uv - lightPos2) * vec2(1.22, 1.22));
+  float tiltMag = min(1.3, length(u_tilt));
+  float ribbon = dot(uv - 0.5, vec2(0.72, 0.68) + u_tilt * 0.38) * 4.6 + u_tilt.x * 2.1 - u_tilt.y * 1.7 + warp1 * 1.6;
 
-  float spec1 = exp(-d1 * d1 * 7.6);
-  float spec2 = exp(-d2 * d2 * 9.0) * 0.56;
-
-  float tiltMag = clamp(length(u_tilt), 0.0, 1.4);
-  float bandAxis = dot(uv - 0.5, normalize(vec2(0.72, 0.68) + u_tilt * 0.42));
-  float ribbonPhase = bandAxis * 4.8 + u_tilt.x * 2.2 - u_tilt.y * 1.8 + slope * 0.32 + warp1 * 1.65;
-
-  // Satin antique brass, warm champagne gold, and burnished bronze palette
-  vec3 cBrass     = vec3(0.76, 0.60, 0.34);
-  vec3 cChampagne = vec3(0.92, 0.80, 0.56);
-  vec3 cBronze    = vec3(0.55, 0.39, 0.20);
-
-  // Subtle per-grandmaster temperature modulation inside the brass/bronze/champagne family
+  // Satin antique brass, champagne gold, and burnished bronze
   float tone = clamp(u_brassTone, -1.0, 1.0);
-  vec3 cShift = vec3(0.035 * tone, 0.042 * tone, 0.068 * tone);
-  cBrass = clamp(cBrass + cShift * 0.85, 0.0, 1.0);
-  cChampagne = clamp(cChampagne + cShift * 0.55, 0.0, 1.0);
-  cBronze = clamp(cBronze + vec3(0.045 * (-tone), 0.025 * tone, 0.045 * tone), 0.0, 1.0);
+  vec3 cShift = vec3(0.032 * tone, 0.038 * tone, 0.062 * tone);
+  vec3 cBrass     = clamp(vec3(0.77, 0.61, 0.35) + cShift * 0.8, 0.0, 1.0);
+  vec3 cChampagne = clamp(vec3(0.93, 0.81, 0.57) + cShift * 0.5, 0.0, 1.0);
+  vec3 cBronze    = clamp(vec3(0.55, 0.39, 0.20) - cShift * 0.4, 0.0, 1.0);
 
-  float mix1 = 0.5 + 0.5 * sin(ribbonPhase);
-  float mix2 = 0.5 + 0.5 * cos(ribbonPhase * 1.35 + 0.9);
-  vec3 foilColor = mix(cBronze, cBrass, mix1);
-  foilColor = mix(foilColor, cChampagne, mix2 * (0.28 + 0.42 * tiltMag));
-  foilColor = mix(foilColor, cChampagne * 1.06, pow(spec1, 2.1) * (0.22 + 0.56 * tiltMag));
+  vec3 foilColor = mix(cBronze, cBrass, 0.5 + 0.5 * sin(ribbon));
+  foilColor = mix(foilColor, cChampagne, (0.5 + 0.5 * cos(ribbon * 1.3 + 0.9)) * (0.30 + 0.42 * tiltMag));
+  foilColor = mix(foilColor, cChampagne * 1.05, spec1 * spec1 * (0.24 + 0.52 * tiltMag));
 
-  // Restrained ~22% satin gleam at rest; lush specular highlights when tilted
-  float restGate = 0.22;
-  float tiltBoost = tiltMag * 0.92;
-  float lightEnergy = (restGate + (spec1 * 0.95 + spec2 * 0.62) * (0.38 + tiltBoost)) * waveRegion;
+  float lightEnergy = (0.24 + (spec1 * 0.95 + spec2 * 0.62) * (0.40 + tiltMag * 0.92)) * waveRegion;
   vec3 etchedFoil = foilColor * grooves * lightEnergy * 0.86;
-  vec3 ambientFoil = foilColor * waveRegion * (0.018 + (spec1 * 0.06 + spec2 * 0.03) * tiltMag);
+  vec3 ambientFoil = foilColor * waveRegion * (0.02 + (spec1 * 0.055 + spec2 * 0.028) * tiltMag);
 
-  // Broad warm brushed-ebony sheen responding only to tilt
-  float broadSheen = exp(-length((uv - vec2(0.5 + u_tilt.x * 0.45, 0.52 - u_tilt.y * 0.45)) * vec2(1.0, 1.3)) * 2.5);
-  vec3 metalSheen = vec3(0.11, 0.084, 0.052) * broadSheen * (0.14 + 0.48 * tiltMag);
+  vec2 dS = (uv - vec2(0.5 + u_tilt.x * 0.45, 0.52 - u_tilt.y * 0.45)) * vec2(1.0, 1.28);
+  vec3 metalSheen = vec3(0.105, 0.080, 0.050) * exp(-dot(dS, dS) * 2.8) * (0.12 + 0.48 * tiltMag);
 
-  // Subtle internal warm brass rim catch inside the bezel edge
-  vec2 edgeDist = min(uv, 1.0 - uv);
-  float edgeRim = 1.0 - smoothstep(0.0, 0.038, min(edgeDist.x, edgeDist.y));
-  float rimLight = clamp(0.28 + dot(normalize(uv - 0.5 + 0.0001), normalize(vec2(u_tilt.x + 0.18, -u_tilt.y + 0.28))), 0.0, 1.0);
-  vec3 rimGlow = mix(cBronze, cChampagne, 0.36) * edgeRim * rimLight * (0.07 + 0.12 * tiltMag);
-
-  vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil + rimGlow;
-
-  // Keep lower third pure matte ebony for crisp ivory Elo & quote contrast
-  float lowerFloor = smoothstep(0.08, 0.36, uv.y);
-  color = mix(baseMetal + metalSheen * 0.35 + rimGlow * 0.45, color, lowerFloor);
+  vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil;
+  color = mix(baseMetal + metalSheen * 0.35, color, smoothstep(0.08, 0.35, uv.y));
 
   gl_FragColor = vec4(color, 1.0);
 }
@@ -2414,13 +2103,16 @@ class FoilRenderer {
     this.program = null;
     this.uniforms = {};
     this.mode = 'none';
+    this._lastKey = '';
     this._init();
   }
 
   _init() {
     const gl = this.canvas.getContext('webgl', {
       alpha: false,
-      antialias: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
@@ -2460,7 +2152,7 @@ class FoilRenderer {
       tilt: gl.getUniformLocation(prog, 'u_tilt'),
       seed: gl.getUniformLocation(prog, 'u_seed'),
       brassTone: gl.getUniformLocation(prog, 'u_brassTone'),
-      res: gl.getUniformLocation(prog, 'u_res'),
+      aspect: gl.getUniformLocation(prog, 'u_aspect'),
     };
     this.mode = 'webgl';
   }
@@ -2470,7 +2162,6 @@ class FoilRenderer {
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-      console.warn('Foil shader compile error:', gl.getShaderInfoLog(sh));
       gl.deleteShader(sh);
       return null;
     }
@@ -2478,21 +2169,29 @@ class FoilRenderer {
   }
 
   setConfig(seed, brassTone = 0.0) {
-    this.seed = seed;
-    this.brassTone = brassTone;
+    if (this.seed !== seed || this.brassTone !== brassTone) {
+      this.seed = seed;
+      this.brassTone = brassTone;
+      this._lastKey = '';
+    }
   }
 
   resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pw = Math.max(2, Math.round(w * dpr));
-    const ph = Math.max(2, Math.round(h * dpr));
+    // Cap at 1x CSS pixels (max 360x520) for silky 60-120 FPS mobile & desktop performance
+    const pw = Math.max(2, Math.min(360, Math.round(w)));
+    const ph = Math.max(2, Math.min(520, Math.round(h)));
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;
+      this._lastKey = '';
     }
   }
 
   render(tx = 0, ty = 0) {
+    const key = `${this.seed}|${this.brassTone}|${tx.toFixed(3)}|${ty.toFixed(3)}|${this.canvas.width}x${this.canvas.height}`;
+    if (key === this._lastKey) return;
+    this._lastKey = key;
+
     if (this.mode === 'webgl') {
       const gl = this.gl;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -2500,7 +2199,7 @@ class FoilRenderer {
       gl.uniform2f(this.uniforms.tilt, tx, ty);
       gl.uniform1f(this.uniforms.seed, this.seed);
       gl.uniform1f(this.uniforms.brassTone, this.brassTone);
-      gl.uniform2f(this.uniforms.res, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.uniforms.aspect, this.canvas.width / Math.max(this.canvas.height, 1));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (this.ctx2d) {
       this._render2D(tx, ty);
@@ -2528,22 +2227,15 @@ class FoilRenderer {
     ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = `rgba(214, 178, 110, ${(0.14 + tiltMag * 0.16).toFixed(3)})`;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.0;
     for (let y = h * 0.05; y < h * 0.64; y += 6) {
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 12) {
-        const wy = y + Math.sin(x * 0.018 + this.seed + y * 0.01 + tx * 0.35) * 14;
+      for (let x = 0; x <= w; x += 14) {
+        const wy = y + Math.sin(x * 0.02 + this.seed + y * 0.012) * 12;
         if (x === 0) ctx.moveTo(x, wy);
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
-    }
-  }
-
-  destroy() {
-    if (this.gl) {
-      const ext = this.gl.getExtension('WEBGL_lose_context');
-      if (ext) ext.loseContext();
     }
   }
 }
@@ -2942,18 +2634,18 @@ class ChessCardsApp {
     this.index = 0;
     this.lang = this._detectInitialLang();
     this.audio = new TactileAudio();
-    this._bioOpen = false;
-    this._bioOpenedAt = 0;
-    this._bioReachedTopAt = 0;
-    this._bioTouchStartY = null;
-    this._bioTouchStartedAtTop = false;
     this._rafId = null;
 
-    // Perfectly still at rest: zero idle wobble
+    // Cached card dimensions (never call getBoundingClientRect inside render loop!)
+    this.cardW = 340;
+    this.cardH = 490;
+
+    // Dead-flat & motionless at rest
     this.tilt = { x: 0, y: 0 };
     this.targetTilt = { x: 0, y: 0 };
     this.isPointerOnCard = false;
 
+    // 3D convex cylinder carousel state (matches ref.mp4)
     this.swipe = {
       active: false,
       pointerId: null,
@@ -2962,12 +2654,14 @@ class ChessCardsApp {
       lastX: 0,
       lastTime: 0,
       velocity: 0,
-      offset: 0,
+      offset: 0,         // live normalized cylinder position (-1..+1)
+      velOffset: 0,      // spring velocity for crisp settle
       targetOffset: 0,
-      lockedAxis: null, // 'swipe' | 'vertical' | null
+      lockedAxis: null,  // 'swipe' | 'tilt' | null
     };
 
     // Card Stage DOM
+    this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
     this.ambientGlow = document.getElementById('ambient-glow');
     this.gmCaption = document.getElementById('gm-caption');
@@ -2981,13 +2675,12 @@ class ChessCardsApp {
     this.navPrev = document.getElementById('nav-prev');
     this.navNext = document.getElementById('nav-next');
 
-    // Biography Dossier DOM
+    // Biography DOM (clean: no photo, no signature game)
     this.bioView = document.getElementById('bio-view');
     this.bioBackTop = document.getElementById('bio-back-top');
     this.bioBackTopLabel = document.getElementById('bio-back-top-label');
     this.bioBackBottom = document.getElementById('bio-back-bottom');
     this.bioBackBottomLabel = document.getElementById('bio-back-bottom-label');
-    this.bioPortrait = document.getElementById('bio-portrait');
     this.bioTitle = document.getElementById('bio-title');
     this.bioName = document.getElementById('bio-name');
     this.bioLabelYears = document.getElementById('bio-label-years');
@@ -3002,13 +2695,6 @@ class ChessCardsApp {
     this.bioParagraphs = document.getElementById('bio-paragraphs');
     this.bioMilestonesHeading = document.getElementById('bio-milestones-heading');
     this.bioMilestones = document.getElementById('bio-milestones');
-    this.bioGameHeading = document.getElementById('bio-game-heading');
-    this.bioGameTitle = document.getElementById('bio-game-title');
-    this.bioGameEvent = document.getElementById('bio-game-event');
-    this.bioGameOpeningLabel = document.getElementById('bio-game-opening-label');
-    this.bioGameOpening = document.getElementById('bio-game-opening');
-    this.bioGameMoves = document.getElementById('bio-game-moves');
-    this.bioGameNote = document.getElementById('bio-game-note');
     this.bioPrev = document.getElementById('bio-prev');
     this.bioPrevLabel = document.getElementById('bio-prev-label');
     this.bioPrevName = document.getElementById('bio-prev-name');
@@ -3016,27 +2702,18 @@ class ChessCardsApp {
     this.bioNextLabel = document.getElementById('bio-next-label');
     this.bioNextName = document.getElementById('bio-next-name');
 
-    // SVG optical dispersion nodes
-    this.chromaL_Warm = document.getElementById('chroma-left-warm');
-    this.chromaL_Cool = document.getElementById('chroma-left-cool');
-    this.chromaL_Blur = document.getElementById('chroma-left-blur');
-    this.chromaR_Warm = document.getElementById('chroma-right-warm');
-    this.chromaR_Cool = document.getElementById('chroma-right-cool');
-    this.chromaR_Blur = document.getElementById('chroma-right-blur');
-
-    // 3 recycled physical slots: prev (-1), active (0), next (+1)
+    // 3 recycled physical card slots: prev (-1), active (0), next (+1)
     this.slots = [-1, 0, 1].map((rel) => {
       const el = this.viewport.querySelector(`.card-slot[data-slot="${rel}"]`);
       return this._createCardSlot(el, rel);
     });
 
     this._buildRail();
+    this._measureAndResize();
     this._bindEvents();
     this._syncLanguageUI();
     this._syncAllSlots({ animateQuote: false });
     this._syncBio();
-
-    // Render initial motionless resting frame immediately
     this._renderScene();
 
     // Preload portraits silently
@@ -3047,8 +2724,7 @@ class ChessCardsApp {
 
     // Wait for Caveat font before running initial handwriting reveal
     const startQuote = () => {
-      const center = this.slots[1];
-      center.handwriting.setText(GRANDMASTERS[this.index][this.lang].quote, { instant: this._bioOpen });
+      this.slots[1].handwriting.setText(GRANDMASTERS[this.index][this.lang].quote, { instant: false });
     };
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(startQuote);
@@ -3059,16 +2735,23 @@ class ChessCardsApp {
     this._tick = this._tick.bind(this);
   }
 
-  get isBioOpen() {
-    return this._bioOpen;
-  }
-
   _detectInitialLang() {
     try {
       const saved = localStorage.getItem('gm-cards-lang');
       if (saved === 'en' || saved === 'ru') return saved;
     } catch (_) {}
     return 'en';
+  }
+
+  _measureAndResize() {
+    const center = this.slots[1];
+    const w = center.cardEl.offsetWidth || 340;
+    const h = center.cardEl.offsetHeight || Math.round(w * 1.445);
+    this.cardW = w;
+    this.cardH = h;
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].foil.resize(w, h);
+    }
   }
 
   _createCardSlot(slotEl, rel) {
@@ -3156,7 +2839,7 @@ class ChessCardsApp {
       slot.eloUnitEl.textContent = ui[gm.eloType];
       slot.edgeTagEl.textContent = loc.edgeTag;
 
-      if (slot.rel === 0 && animateQuote && !this._bioOpen) {
+      if (slot.rel === 0 && animateQuote) {
         slot.handwriting.setText(loc.quote, { instant: false });
       } else {
         slot.handwriting.setText(loc.quote, { instant: true });
@@ -3181,7 +2864,7 @@ class ChessCardsApp {
       this.gmName.textContent = loc.name;
       this.gmSubtitle.textContent = loc.bio.title;
       this.gmCaption.classList.remove('is-swapping');
-    }, 85);
+    }, 80);
 
     const pips = this.deckRail.querySelectorAll('.rail-pip');
     pips.forEach((pip, i) => {
@@ -3198,8 +2881,6 @@ class ChessCardsApp {
     const ui = UI_COPY[this.lang];
     const labels = BIO_META_LABELS[this.lang];
 
-    this.bioPortrait.src = gm.portrait;
-    this.bioPortrait.alt = loc.name;
     this.bioTitle.textContent = bio.title;
     this.bioName.textContent = loc.name;
 
@@ -3236,15 +2917,6 @@ class ChessCardsApp {
       li.append(yr, desc);
       this.bioMilestones.appendChild(li);
     });
-
-    const game = bio.signatureGame;
-    this.bioGameHeading.textContent = ui.signatureGameHeading;
-    this.bioGameTitle.textContent = game.title;
-    this.bioGameEvent.textContent = game.event;
-    this.bioGameOpeningLabel.textContent = ui.openingLabel;
-    this.bioGameOpening.textContent = game.opening;
-    this.bioGameMoves.textContent = game.moves;
-    this.bioGameNote.textContent = game.note;
 
     const prevGm = GRANDMASTERS[mod(this.index - 1, N)][this.lang];
     const nextGm = GRANDMASTERS[mod(this.index + 1, N)][this.lang];
@@ -3290,7 +2962,7 @@ class ChessCardsApp {
     this.lang = lang;
     try { localStorage.setItem('gm-cards-lang', lang); } catch (_) {}
     this._syncLanguageUI();
-    this._syncAllSlots({ animateQuote: !this._bioOpen });
+    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
     this._syncBio();
     this._wake();
   }
@@ -3301,19 +2973,13 @@ class ChessCardsApp {
     this.audio.playCardSwipe(delta > 0 ? 1 : -1);
 
     this.index = mod(this.index + delta, N);
-    if (!this._bioOpen) {
-      this.swipe.offset = delta > 0 ? Math.min(1, this.swipe.offset + 1) : Math.max(-1, this.swipe.offset - 1);
-      this.swipe.targetOffset = 0;
-      this.tilt.x = delta > 0 ? -0.1 : 0.1;
-      this.targetTilt.x = 0;
-      this.targetTilt.y = 0;
-    } else {
-      this.swipe.offset = 0;
-      this.swipe.targetOffset = 0;
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    this.swipe.offset = delta > 0 ? Math.min(1, this.swipe.offset + 1) : Math.max(-1, this.swipe.offset - 1);
+    this.swipe.targetOffset = 0;
+    this.swipe.velOffset = 0;
+    this.targetTilt.x = 0;
+    this.targetTilt.y = 0;
 
-    this._syncAllSlots({ animateQuote: !this._bioOpen });
+    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
     this._syncBio();
     this._wake();
   }
@@ -3326,55 +2992,27 @@ class ChessCardsApp {
     const diff = clamped - this.index;
     const dir = diff > 0 ? 1 : -1;
     this.index = clamped;
-    if (!this._bioOpen) {
-      this.swipe.offset = dir * 0.85;
-      this.swipe.targetOffset = 0;
-      this.targetTilt.x = 0;
-      this.targetTilt.y = 0;
-    } else {
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    this._syncAllSlots({ animateQuote: !this._bioOpen });
+    this.swipe.offset = dir * 0.85;
+    this.swipe.targetOffset = 0;
+    this.swipe.velOffset = 0;
+    this.targetTilt.x = 0;
+    this.targetTilt.y = 0;
+
+    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
     this._syncBio();
     this._wake();
   }
 
-  openBio() {
-    if (this._bioOpen) return;
+  scrollToBio() {
     this.audio.unlock();
     this.audio.playPageFlip(1);
-    this._bioOpen = true;
-    this._bioOpenedAt = performance.now();
-    this._bioReachedTopAt = 0;
-    this.swipe.active = false;
-    this.swipe.lockedAxis = null;
-    this.swipe.offset = 0;
-    this.swipe.targetOffset = 0;
-    this.targetTilt.x = 0;
-    this.targetTilt.y = 0;
-    this.isPointerOnCard = false;
-    this.slots[1].haloEl.classList.remove('is-visible');
-    this.viewport.classList.remove('is-dragging');
-
-    this._syncBio();
-    this.bioView.scrollTop = 0;
-    document.body.classList.add('is-bio-open');
-    this.bioView.setAttribute('aria-hidden', 'false');
-    this._wake();
+    this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  closeBio() {
-    if (!this._bioOpen) return;
+  scrollToCard() {
     this.audio.unlock();
     this.audio.playPageFlip(-1);
-    this._bioOpen = false;
-    this.targetTilt.x = 0;
-    this.targetTilt.y = 0;
-    this.tilt.x = 0;
-    this.tilt.y = 0;
-    document.body.classList.remove('is-bio-open');
-    this.bioView.setAttribute('aria-hidden', 'true');
-    this._renderScene();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   _bindEvents() {
@@ -3393,140 +3031,66 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Card navigation
+    // Card & Bio navigation
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
-    this.bioCue.addEventListener('click', () => this.openBio());
+    this.bioCue.addEventListener('click', () => this.scrollToBio());
+    this.bioBackTop.addEventListener('click', () => this.scrollToCard());
+    this.bioBackBottom.addEventListener('click', () => this.scrollToCard());
+    this.bioPrev.addEventListener('click', () => {
+      this.step(-1);
+      this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    this.bioNext.addEventListener('click', () => {
+      this.step(1);
+      this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     this.deckRail.addEventListener('click', (e) => {
       const pip = e.target.closest('[data-jump]');
       if (pip) this.jumpTo(Number(pip.dataset.jump));
     });
 
-    // Bio controls
-    this.bioBackTop.addEventListener('click', () => this.closeBio());
-    this.bioBackBottom.addEventListener('click', () => this.closeBio());
-    this.bioPrev.addEventListener('click', () => this.step(-1));
-    this.bioNext.addEventListener('click', () => this.step(1));
-
-    // Track when bio scroll settles at top so inertial scroll doesn't instantly close bio
-    let wasAtTop = true;
-    this.bioView.addEventListener(
-      'scroll',
-      () => {
-        const atTop = this.bioView.scrollTop <= 2;
-        if (atTop && !wasAtTop) {
-          this._bioReachedTopAt = performance.now();
-        }
-        wasAtTop = atTop;
-      },
-      { passive: true }
-    );
-
-    // Touch pull-down at top of bio closes dossier
-    this.bioView.addEventListener(
-      'touchstart',
-      (e) => {
-        if (!this._bioOpen || e.touches.length !== 1) return;
-        this._bioTouchStartY = e.touches[0].clientY;
-        this._bioTouchStartedAtTop = this.bioView.scrollTop <= 2;
-      },
-      { passive: true }
-    );
-
-    this.bioView.addEventListener(
-      'touchmove',
-      (e) => {
-        if (!this._bioOpen || !this._bioTouchStartedAtTop || this._bioTouchStartY === null) return;
-        if (performance.now() - this._bioOpenedAt < 450) return;
-        const dy = e.touches[0].clientY - this._bioTouchStartY;
-        if (dy > 65 && this.bioView.scrollTop <= 2) {
-          this._bioTouchStartY = null;
-          this._bioTouchStartedAtTop = false;
-          this.closeBio();
-        }
-      },
-      { passive: true }
-    );
-
-    this.bioView.addEventListener(
-      'touchend',
-      () => {
-        this._bioTouchStartY = null;
-        this._bioTouchStartedAtTop = false;
-      },
-      { passive: true }
-    );
-
     // Keyboard navigation
     window.addEventListener('keydown', (e) => {
-      if (this._bioOpen) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.closeBio();
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          this.step(1);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          this.step(-1);
-        }
-        return;
-      }
-
-      if (e.key === 'ArrowRight' || e.key === ' ') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
         this.step(1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         this.step(-1);
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === 'Escape' && window.scrollY > 40) {
         e.preventDefault();
-        this.openBio();
+        this.scrollToCard();
       }
     });
 
-    // Wheel navigation: vertical down opens bio, vertical up at top closes bio, horizontal steps deck
+    // Horizontal trackpad/wheel swipe on card stage (never blocks native vertical scroll!)
     let wheelXAccum = 0;
     let wheelCooldown = 0;
-    window.addEventListener(
+    this.cardStage.addEventListener(
       'wheel',
       (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
         const now = performance.now();
-        if (this._bioOpen) {
-          if (
-            e.deltaY < -36 &&
-            this.bioView.scrollTop <= 2 &&
-            now - this._bioOpenedAt > 500 &&
-            now - this._bioReachedTopAt > 360
-          ) {
-            this.closeBio();
-          }
-          return;
-        }
-
         if (now < wheelCooldown) return;
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-          wheelXAccum += e.deltaX;
-          if (Math.abs(wheelXAccum) > 55) {
-            this.step(wheelXAccum > 0 ? 1 : -1);
-            wheelXAccum = 0;
-            wheelCooldown = now + 420;
-          }
-        } else if (e.deltaY > 36) {
-          this.openBio();
-          wheelCooldown = now + 450;
+        wheelXAccum += e.deltaX;
+        if (Math.abs(wheelXAccum) > 55) {
+          this.step(wheelXAccum > 0 ? 1 : -1);
+          wheelXAccum = 0;
+          wheelCooldown = now + 380;
         }
       },
       { passive: true }
     );
 
-    // Pointer tilt + horizontal circular swipe + vertical swipe-up to Biography
+    // Interactive tilt STRICTLY when hovering over the center card (never tilts when cursor is outside!)
+    const centerCard = this.slots[1].cardEl;
+    const centerHalo = this.slots[1].haloEl;
     const vp = this.viewport;
 
     const updateTiltFromEvent = (clientX, clientY, showHalo) => {
-      const centerSlot = this.slots[1];
-      const rect = centerSlot.cardEl.getBoundingClientRect();
+      const rect = centerCard.getBoundingClientRect();
       if (rect.width < 10) return;
       const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
       const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
@@ -3534,56 +3098,41 @@ class ChessCardsApp {
       this.targetTilt.y = ny;
 
       if (showHalo) {
-        centerSlot.haloEl.style.left = `${((nx + 1) * 50).toFixed(1)}%`;
-        centerSlot.haloEl.style.top = `${((ny + 1) * 50).toFixed(1)}%`;
-        centerSlot.haloEl.classList.add('is-visible');
+        centerHalo.style.left = `${((nx + 1) * 50).toFixed(1)}%`;
+        centerHalo.style.top = `${((ny + 1) * 50).toFixed(1)}%`;
+        centerHalo.classList.add('is-visible');
       }
       this._wake();
     };
 
-    vp.addEventListener('pointermove', (e) => {
-      if (this._bioOpen) return;
-      if (!this.swipe.active) {
-        if (e.pointerType === 'mouse') {
-          this.isPointerOnCard = true;
-          updateTiltFromEvent(e.clientX, e.clientY, false);
-        }
-        return;
-      }
-      if (e.pointerId !== this.swipe.pointerId) return;
-
-      const dx = e.clientX - this.swipe.startX;
-      const dy = e.clientY - this.swipe.startY;
-      const now = performance.now();
-      const dt = Math.max(8, now - this.swipe.lastTime);
-      this.swipe.velocity = (e.clientX - this.swipe.lastX) / dt;
-      this.swipe.lastX = e.clientX;
-      this.swipe.lastTime = now;
-
-      if (!this.swipe.lockedAxis && (Math.abs(dx) > 14 || Math.abs(dy) > 14)) {
-        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
-          this.swipe.lockedAxis = 'swipe';
-        } else {
-          this.swipe.lockedAxis = 'vertical';
-        }
-      }
-
-      if (this.swipe.lockedAxis === 'swipe') {
-        const cardW = this.slots[1].cardEl.offsetWidth || 340;
-        this.swipe.offset = Math.max(-1.15, Math.min(1.15, dx / (cardW * 0.92)));
-        this.targetTilt.x = Math.max(-1, Math.min(1, -this.swipe.offset * 0.85));
-        this.slots[1].haloEl.classList.remove('is-visible');
-        this._wake();
-      } else {
-        updateTiltFromEvent(e.clientX, e.clientY, true);
+    centerCard.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' && !this.swipe.active) {
+        this.isPointerOnCard = true;
+        updateTiltFromEvent(e.clientX, e.clientY, false);
       }
     });
 
+    centerCard.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !this.swipe.active) {
+        this.isPointerOnCard = true;
+        updateTiltFromEvent(e.clientX, e.clientY, false);
+      }
+    });
+
+    centerCard.addEventListener('pointerleave', () => {
+      this.isPointerOnCard = false;
+      if (!this.swipe.active) {
+        this.targetTilt.x = 0;
+        this.targetTilt.y = 0;
+        centerHalo.classList.remove('is-visible');
+        this._wake();
+      }
+    });
+
+    // Horizontal 3D cylinder swipe (leaves native vertical scroll 100% free via touch-action: pan-y!)
     vp.addEventListener('pointerdown', (e) => {
-      if (this._bioOpen || (e.button && e.button !== 0)) return;
+      if (e.button && e.button !== 0) return;
       this.audio.unlock();
-      vp.setPointerCapture(e.pointerId);
-      vp.classList.add('is-dragging');
 
       this.swipe.active = true;
       this.swipe.pointerId = e.pointerId;
@@ -3594,75 +3143,82 @@ class ChessCardsApp {
       this.swipe.velocity = 0;
       this.swipe.lockedAxis = null;
 
-      updateTiltFromEvent(e.clientX, e.clientY, true);
+      // On mouse press directly on card, show tactile spotlight ring
+      if (e.pointerType === 'mouse' && e.target.closest('.metal-card')) {
+        updateTiltFromEvent(e.clientX, e.clientY, true);
+      }
+    });
+
+    vp.addEventListener('pointermove', (e) => {
+      if (!this.swipe.active || e.pointerId !== this.swipe.pointerId) return;
+
+      const dx = e.clientX - this.swipe.startX;
+      const dy = e.clientY - this.swipe.startY;
+      const now = performance.now();
+      const dt = Math.max(8, now - this.swipe.lastTime);
+      this.swipe.velocity = (e.clientX - this.swipe.lastX) / dt;
+      this.swipe.lastX = e.clientX;
+      this.swipe.lastTime = now;
+
+      if (!this.swipe.lockedAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+          this.swipe.lockedAxis = 'swipe';
+          vp.classList.add('is-dragging');
+          try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+        } else {
+          // Vertical gesture: release immediately so browser handles silky native vertical scroll!
+          this.swipe.active = false;
+          this.swipe.lockedAxis = null;
+          this.targetTilt.x = 0;
+          this.targetTilt.y = 0;
+          centerHalo.classList.remove('is-visible');
+          this._wake();
+          return;
+        }
+      }
+
+      if (this.swipe.lockedAxis === 'swipe') {
+        this.swipe.offset = Math.max(-1.15, Math.min(1.15, dx / (this.cardW * 0.88)));
+        this.targetTilt.x = 0;
+        this.targetTilt.y = 0;
+        centerHalo.classList.remove('is-visible');
+        this._wake();
+      } else if (e.pointerType === 'mouse' && this.isPointerOnCard) {
+        updateTiltFromEvent(e.clientX, e.clientY, true);
+      }
     });
 
     const endDrag = (e) => {
       if (!this.swipe.active || e.pointerId !== this.swipe.pointerId) return;
-      const dy = e.clientY - this.swipe.startY;
       const axis = this.swipe.lockedAxis;
       this.swipe.active = false;
       this.swipe.lockedAxis = null;
       vp.classList.remove('is-dragging');
-      this.slots[1].haloEl.classList.remove('is-visible');
+      centerHalo.classList.remove('is-visible');
 
       if (axis === 'swipe') {
         const off = this.swipe.offset;
         const vel = this.swipe.velocity;
-        if (off < -0.22 || vel < -0.45) {
+        if (off < -0.20 || vel < -0.40) {
           this.step(1);
-        } else if (off > 0.22 || vel > 0.45) {
+        } else if (off > 0.20 || vel > 0.40) {
           this.step(-1);
         } else {
           this.swipe.targetOffset = 0;
+          this._wake();
         }
-      } else if (axis === 'vertical' && dy < -65) {
-        this.openBio();
-        return;
-      }
-
-      if (!this.isPointerOnCard) {
+      } else if (!this.isPointerOnCard) {
         this.targetTilt.x = 0;
         this.targetTilt.y = 0;
+        this._wake();
       }
-      this._wake();
     };
 
     vp.addEventListener('pointerup', endDrag);
     vp.addEventListener('pointercancel', endDrag);
 
-    vp.addEventListener('pointerleave', () => {
-      this.isPointerOnCard = false;
-      if (!this.swipe.active) {
-        this.targetTilt.x = 0;
-        this.targetTilt.y = 0;
-        this.slots[1].haloEl.classList.remove('is-visible');
-        this._wake();
-      }
-    });
-
-    // Optional mobile gyroscope tilt (only updates when non-null readings arrive)
-    window.addEventListener(
-      'deviceorientation',
-      (e) => {
-        if (this._bioOpen || this.swipe.active || this.isPointerOnCard) return;
-        if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
-          this.targetTilt.x = Math.max(-1, Math.min(1, e.gamma / 28));
-          this.targetTilt.y = Math.max(-1, Math.min(1, (e.beta - 42) / 28));
-          this._wake();
-        }
-      },
-      { passive: true }
-    );
-
-    // Resize canvases cleanly on viewport change
     window.addEventListener('resize', () => {
-      this.slots.forEach((s) => {
-        const rect = s.cardEl.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          s.foil.resize(rect.width, rect.height);
-        }
-      });
+      this._measureAndResize();
       this.slots[1].handwriting.setText(GRANDMASTERS[this.index][this.lang].quote, { instant: true });
       this._renderScene();
     });
@@ -3677,24 +3233,24 @@ class ChessCardsApp {
   _tick() {
     this._rafId = null;
 
-    // Return smoothly to motionless zero when not hovering/dragging
-    if (!this.isPointerOnCard && !this.swipe.active) {
-      this.tilt.x += (this.targetTilt.x - this.tilt.x) * 0.12;
-      this.tilt.y += (this.targetTilt.y - this.tilt.y) * 0.12;
-    } else {
-      this.tilt.x += (this.targetTilt.x - this.tilt.x) * 0.14;
-      this.tilt.y += (this.targetTilt.y - this.tilt.y) * 0.14;
-    }
+    // Smooth critically damped tilt settle
+    const tiltEase = this.isPointerOnCard ? 0.16 : 0.14;
+    this.tilt.x += (this.targetTilt.x - this.tilt.x) * tiltEase;
+    this.tilt.y += (this.targetTilt.y - this.tilt.y) * tiltEase;
 
+    // Crisp damped spring for 3D cylinder carousel rotation (fast, silky, zero sluggishness)
     if (!this.swipe.active) {
-      this.swipe.offset += (this.swipe.targetOffset - this.swipe.offset) * 0.14;
+      const force = (this.swipe.targetOffset - this.swipe.offset) * 0.20;
+      this.swipe.velOffset = (this.swipe.velOffset + force) * 0.68;
+      this.swipe.offset += this.swipe.velOffset;
     }
 
     const tiltDiff = Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y);
-    const offDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset);
+    const offDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset);
 
-    if (!this.swipe.active && offDiff < 0.001) {
+    if (!this.swipe.active && offDiff < 0.0012) {
       this.swipe.offset = this.swipe.targetOffset;
+      this.swipe.velOffset = 0;
     }
     if (tiltDiff < 0.0008 && Math.abs(this.targetTilt.x) < 0.0008 && Math.abs(this.targetTilt.y) < 0.0008) {
       this.tilt.x = 0;
@@ -3711,7 +3267,7 @@ class ChessCardsApp {
     const needsMore =
       this.swipe.active ||
       Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y) >= 0.0008 ||
-      Math.abs(this.swipe.targetOffset - this.swipe.offset) >= 0.001;
+      Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012;
 
     if (needsMore) {
       this._rafId = requestAnimationFrame(this._tick);
@@ -3720,61 +3276,38 @@ class ChessCardsApp {
 
   _renderScene() {
     const offset = this.swipe.offset;
-    const cardW = this.slots[1].cardEl.offsetWidth || 340;
+    // Convex 3D cylindrical wheel radius behind the deck (exact ref.mp4 circular 3D drum!)
+    const radius = this.cardW * 1.18;
 
-    // Warm tungsten backdrop responds strictly to interactive tilt (dead center at rest)
     const tiltMag = Math.min(1, Math.hypot(this.tilt.x, this.tilt.y));
     this.ambientGlow.style.setProperty('--glow-x', `${(50 + this.tilt.x * 16).toFixed(1)}%`);
     this.ambientGlow.style.setProperty('--glow-y', `${(44 + this.tilt.y * 12).toFixed(1)}%`);
-    this.ambientGlow.style.setProperty('--glow-opacity', (0.5 + tiltMag * 0.4).toFixed(3));
+    this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.42).toFixed(3));
 
-    // Optical motion dispersion strictly during active swipe (none when resting!)
-    const absOff = Math.abs(offset);
-    const chromaActive = absOff > 0.035;
-    if (chromaActive) {
-      const shift = Math.min(5.5, absOff * 6.5);
-      const blurX = Math.min(2.6, absOff * 3.0);
-      this.chromaL_Warm.setAttribute('dx', (-shift).toFixed(2));
-      this.chromaL_Cool.setAttribute('dx', shift.toFixed(2));
-      this.chromaL_Blur.setAttribute('stdDeviation', `${blurX.toFixed(2)} 0.2`);
-      this.chromaR_Warm.setAttribute('dx', shift.toFixed(2));
-      this.chromaR_Cool.setAttribute('dx', (-shift).toFixed(2));
-      this.chromaR_Blur.setAttribute('stdDeviation', `${blurX.toFixed(2)} 0.2`);
-    }
-
-    // Circular / orbital arc fanning around a pivot below the viewport
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       const pos = s.rel + offset;
       const dist = Math.abs(pos);
 
-      const visible = dist < 1.38;
+      const visible = dist < 1.25;
       s.slotEl.style.visibility = visible ? 'visible' : 'hidden';
       if (!visible) continue;
 
-      const arcAngle = pos * 0.62;
-      const txPx = Math.sin(arcAngle) * cardW * 1.85;
-      const tyPx = (1 - Math.cos(arcAngle)) * 260;
-      const rollDeg = pos * 15;
-      const yawDeg = -pos * 24;
-      const tzPx = -dist * 110;
-      const scale = Math.max(0.84, 1 - dist * 0.1);
-      const opacity = Math.max(0, 1 - Math.pow(dist, 1.5) * 0.82);
+      // Exact convex 3D cylinder wrap:
+      // pos < 0 -> rotateY(-56deg) (left edge recedes into depth, right edge stays near viewer)
+      // pos > 0 -> rotateY(+56deg) (right edge recedes into depth, left edge enters toward viewer)
+      const angleDeg = pos * 56;
+      const opacity = Math.max(0, 1 - Math.pow(dist, 1.65) * 0.86);
 
-      s.slotEl.style.transform = `translate3d(${txPx.toFixed(2)}px, ${tyPx.toFixed(2)}px, ${tzPx.toFixed(1)}px) rotateZ(${rollDeg.toFixed(2)}deg) rotateY(${yawDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      s.slotEl.style.transform = `translate3d(0, 0, ${(-radius).toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) translate3d(0, 0, ${radius.toFixed(1)}px)`;
       s.slotEl.style.opacity = opacity.toFixed(3);
 
-      if (chromaActive && dist > 0.08) {
-        s.slotEl.style.filter = pos < 0 ? 'url(#swipe-chroma-left)' : 'url(#swipe-chroma-right)';
-      } else {
-        s.slotEl.style.filter = 'none';
-      }
-
-      const localTx = s.rel === 0 ? this.tilt.x : -pos * 0.35;
+      // Center card tilts strictly from interactive hover; side cards remain flat on the cylinder face
+      const localTx = s.rel === 0 ? this.tilt.x : 0;
       const localTy = s.rel === 0 ? this.tilt.y : 0;
       const localMag = Math.min(1, Math.hypot(localTx, localTy));
-      const rotY = localTx * 14;
-      const rotX = -localTy * 11;
+      const rotY = localTx * 13;
+      const rotX = -localTy * 10;
 
       s.cardEl.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
       s.cardEl.style.setProperty('--tx', localTx.toFixed(3));
@@ -3783,11 +3316,8 @@ class ChessCardsApp {
       s.cardEl.style.setProperty('--spec-x', `${(50 + localTx * 44).toFixed(1)}%`);
       s.cardEl.style.setProperty('--spec-y', `${(34 + localTy * 40).toFixed(1)}%`);
 
-      const rect = s.cardEl.getBoundingClientRect();
-      if (rect.width > 10 && rect.height > 10) {
-        s.foil.resize(rect.width, rect.height);
-        s.foil.render(localTx, localTy);
-      }
+      // Dirty-checked fast WebGL draw (side cards don't redraw during hover tilt!)
+      s.foil.render(localTx, localTy);
     }
   }
 }

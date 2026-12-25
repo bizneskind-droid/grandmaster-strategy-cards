@@ -1,7 +1,9 @@
 /**
- * Real-time WebGL micro-etched antique brass & champagne-gold guilloché foil renderer.
- * Renders warm matte ebony grooves with satin brass hairline ridges responding solely
- * to interactive 3D tilt (zero idle time drift). Includes a warm brass Canvas 2D fallback.
+ * High-performance WebGL micro-etched antique brass & champagne-gold guilloché shader.
+ * Optimized for 60-120 FPS on mobile and desktop:
+ * - Renders at clean 1x logical resolution (capped) and only redraws when tilt/seed changes
+ * - Zero idle drift; warm satin gleam at rest, rich antique gold sheen under interactive tilt
+ * - Includes lightweight Canvas 2D fallback
  */
 
 const VERT_SRC = `
@@ -14,120 +16,77 @@ void main() {
 `;
 
 const FRAG_SRC = `
-precision highp float;
+precision mediump float;
 varying vec2 v_uv;
 
-uniform vec2 u_tilt;      // (-1..1, -1..1) interactive card tilt angle
-uniform float u_seed;     // unique wave topography per grandmaster
-uniform float u_brassTone; // subtle warm bronze-to-champagne shift (-1..1)
-uniform vec2 u_res;
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
-}
+uniform vec2 u_tilt;
+uniform float u_seed;
+uniform float u_brassTone;
+uniform float u_aspect;
 
 void main() {
   vec2 uv = v_uv;
-  float aspect = u_res.x / max(u_res.y, 1.0);
-  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  vec2 p = vec2((uv.x - 0.5) * u_aspect, uv.y - 0.5);
 
-  // Matte brushed ebony metal base (#090706 -> #0f0c0a)
-  float brushed = (noise(vec2(uv.x * 16.0, uv.y * 460.0)) - 0.5) * 0.015;
-  float microGrain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.010;
-  vec3 ebonyBot = vec3(0.035, 0.027, 0.024);
-  vec3 ebonyTop = vec3(0.059, 0.047, 0.039);
-  vec3 baseMetal = mix(ebonyBot, ebonyTop, smoothstep(0.05, 0.92, uv.y)) + brushed + microGrain;
+  // Smooth matte ebony base (#090706 -> #0f0c0a)
+  vec3 baseMetal = mix(vec3(0.035, 0.027, 0.023), vec3(0.062, 0.049, 0.040), smoothstep(0.05, 0.92, uv.y));
 
-  // Precision micro-etched guilloché / moiré hairline waves (unique per grandmaster)
+  // Fast micro-etched guilloché / moiré hairline waves
   float s = u_seed;
-  vec2 q = p * 2.35;
-  float warp1 = sin(q.x * 2.2 + s + 0.6 * sin(q.y * 2.7 - s * 0.7)) * 0.36;
-  float warp2 = cos(q.y * 2.9 - s * 1.1 + 0.65 * cos(q.x * 2.3 + s)) * 0.30;
-  float warp3 = sin((q.x * 1.5 - q.y * 1.9) + s * 0.5) * 0.18;
+  vec2 q = p * 2.3;
+  float warp1 = sin(q.x * 2.2 + s + 0.55 * sin(q.y * 2.6 - s * 0.7)) * 0.35;
+  float warp2 = cos(q.y * 2.8 - s * 1.1 + 0.6 * cos(q.x * 2.2 + s)) * 0.28;
 
-  float freqA = 264.0;
-  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + u_tilt.x * 0.014) * freqA;
-  float ridgeA = pow(smoothstep(0.30, 0.92, 0.5 + 0.5 * sin(phaseA)), 2.5);
+  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + u_tilt.x * 0.014) * 250.0;
+  float rA = smoothstep(0.32, 0.92, 0.5 + 0.5 * sin(phaseA));
+  rA = rA * rA;
 
-  float freqB = 220.0;
-  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 + warp3 * 0.20 - u_tilt.y * 0.011) * freqB;
-  float ridgeB = pow(smoothstep(0.36, 0.94, 0.5 + 0.5 * sin(phaseB)), 3.0);
+  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 - u_tilt.y * 0.011) * 208.0;
+  float rB = smoothstep(0.38, 0.94, 0.5 + 0.5 * sin(phaseB));
+  rB = rB * rB * rB;
 
-  float grooves = max(ridgeA, ridgeB * 0.62);
-  float slope = cos(phaseA) * 0.65 + cos(phaseB) * 0.35;
+  float grooves = max(rA, rB * 0.58);
 
-  // Upper flank wave pools framing the intaglio portrait with restrained dark corners
-  float rightCluster = exp(-dot((uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0), (uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0)) * 9.0);
-  float topCluster   = exp(-dot((uv - vec2(0.52, 0.86)) * vec2(1.08, 1.22), (uv - vec2(0.52, 0.86)) * vec2(1.08, 1.22)) * 11.2);
-  float leftCluster  = exp(-dot((uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05), (uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05)) * 10.0) * 0.76;
-  float waveRegion = clamp(rightCluster * 1.2 + topCluster * 0.9 + leftCluster, 0.0, 1.0);
-  waveRegion *= smoothstep(0.28, 0.55, uv.y);
+  // Upper flank pools behind the portrait
+  vec2 dR = (uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0);
+  vec2 dT = (uv - vec2(0.52, 0.86)) * vec2(1.08, 1.2);
+  vec2 dL = (uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05);
+  float waveRegion = clamp(
+    exp(-dot(dR, dR) * 8.8) * 1.2 +
+    exp(-dot(dT, dT) * 10.8) * 0.88 +
+    exp(-dot(dL, dL) * 9.8) * 0.76,
+    0.0, 1.0
+  ) * smoothstep(0.28, 0.54, uv.y);
 
-  // Specular highlights driven strictly by interactive tilt (zero idle drift)
-  vec2 lightPos1 = vec2(0.68 + u_tilt.x * 0.46, 0.74 - u_tilt.y * 0.38);
-  vec2 lightPos2 = vec2(0.22 - u_tilt.x * 0.34, 0.66 + u_tilt.y * 0.30);
+  // Interactive specular pools (dead still when u_tilt = 0)
+  vec2 l1 = (uv - vec2(0.68 + u_tilt.x * 0.46, 0.74 - u_tilt.y * 0.38)) * vec2(1.08, 1.25);
+  vec2 l2 = (uv - vec2(0.22 - u_tilt.x * 0.34, 0.66 + u_tilt.y * 0.30)) * vec2(1.2, 1.2);
+  float spec1 = exp(-dot(l1, l1) * 7.4);
+  float spec2 = exp(-dot(l2, l2) * 8.8) * 0.56;
 
-  float d1 = length((uv - lightPos1) * vec2(1.08, 1.28));
-  float d2 = length((uv - lightPos2) * vec2(1.22, 1.22));
+  float tiltMag = min(1.3, length(u_tilt));
+  float ribbon = dot(uv - 0.5, vec2(0.72, 0.68) + u_tilt * 0.38) * 4.6 + u_tilt.x * 2.1 - u_tilt.y * 1.7 + warp1 * 1.6;
 
-  float spec1 = exp(-d1 * d1 * 7.6);
-  float spec2 = exp(-d2 * d2 * 9.0) * 0.56;
-
-  float tiltMag = clamp(length(u_tilt), 0.0, 1.4);
-  float bandAxis = dot(uv - 0.5, normalize(vec2(0.72, 0.68) + u_tilt * 0.42));
-  float ribbonPhase = bandAxis * 4.8 + u_tilt.x * 2.2 - u_tilt.y * 1.8 + slope * 0.32 + warp1 * 1.65;
-
-  // Satin antique brass, warm champagne gold, and burnished bronze palette
-  vec3 cBrass     = vec3(0.76, 0.60, 0.34);
-  vec3 cChampagne = vec3(0.92, 0.80, 0.56);
-  vec3 cBronze    = vec3(0.55, 0.39, 0.20);
-
-  // Subtle per-grandmaster temperature modulation inside the brass/bronze/champagne family
+  // Satin antique brass, champagne gold, and burnished bronze
   float tone = clamp(u_brassTone, -1.0, 1.0);
-  vec3 cShift = vec3(0.035 * tone, 0.042 * tone, 0.068 * tone);
-  cBrass = clamp(cBrass + cShift * 0.85, 0.0, 1.0);
-  cChampagne = clamp(cChampagne + cShift * 0.55, 0.0, 1.0);
-  cBronze = clamp(cBronze + vec3(0.045 * (-tone), 0.025 * tone, 0.045 * tone), 0.0, 1.0);
+  vec3 cShift = vec3(0.032 * tone, 0.038 * tone, 0.062 * tone);
+  vec3 cBrass     = clamp(vec3(0.77, 0.61, 0.35) + cShift * 0.8, 0.0, 1.0);
+  vec3 cChampagne = clamp(vec3(0.93, 0.81, 0.57) + cShift * 0.5, 0.0, 1.0);
+  vec3 cBronze    = clamp(vec3(0.55, 0.39, 0.20) - cShift * 0.4, 0.0, 1.0);
 
-  float mix1 = 0.5 + 0.5 * sin(ribbonPhase);
-  float mix2 = 0.5 + 0.5 * cos(ribbonPhase * 1.35 + 0.9);
-  vec3 foilColor = mix(cBronze, cBrass, mix1);
-  foilColor = mix(foilColor, cChampagne, mix2 * (0.28 + 0.42 * tiltMag));
-  foilColor = mix(foilColor, cChampagne * 1.06, pow(spec1, 2.1) * (0.22 + 0.56 * tiltMag));
+  vec3 foilColor = mix(cBronze, cBrass, 0.5 + 0.5 * sin(ribbon));
+  foilColor = mix(foilColor, cChampagne, (0.5 + 0.5 * cos(ribbon * 1.3 + 0.9)) * (0.30 + 0.42 * tiltMag));
+  foilColor = mix(foilColor, cChampagne * 1.05, spec1 * spec1 * (0.24 + 0.52 * tiltMag));
 
-  // Restrained ~22% satin gleam at rest; lush specular highlights when tilted
-  float restGate = 0.22;
-  float tiltBoost = tiltMag * 0.92;
-  float lightEnergy = (restGate + (spec1 * 0.95 + spec2 * 0.62) * (0.38 + tiltBoost)) * waveRegion;
+  float lightEnergy = (0.24 + (spec1 * 0.95 + spec2 * 0.62) * (0.40 + tiltMag * 0.92)) * waveRegion;
   vec3 etchedFoil = foilColor * grooves * lightEnergy * 0.86;
-  vec3 ambientFoil = foilColor * waveRegion * (0.018 + (spec1 * 0.06 + spec2 * 0.03) * tiltMag);
+  vec3 ambientFoil = foilColor * waveRegion * (0.02 + (spec1 * 0.055 + spec2 * 0.028) * tiltMag);
 
-  // Broad warm brushed-ebony sheen responding only to tilt
-  float broadSheen = exp(-length((uv - vec2(0.5 + u_tilt.x * 0.45, 0.52 - u_tilt.y * 0.45)) * vec2(1.0, 1.3)) * 2.5);
-  vec3 metalSheen = vec3(0.11, 0.084, 0.052) * broadSheen * (0.14 + 0.48 * tiltMag);
+  vec2 dS = (uv - vec2(0.5 + u_tilt.x * 0.45, 0.52 - u_tilt.y * 0.45)) * vec2(1.0, 1.28);
+  vec3 metalSheen = vec3(0.105, 0.080, 0.050) * exp(-dot(dS, dS) * 2.8) * (0.12 + 0.48 * tiltMag);
 
-  // Subtle internal warm brass rim catch inside the bezel edge
-  vec2 edgeDist = min(uv, 1.0 - uv);
-  float edgeRim = 1.0 - smoothstep(0.0, 0.038, min(edgeDist.x, edgeDist.y));
-  float rimLight = clamp(0.28 + dot(normalize(uv - 0.5 + 0.0001), normalize(vec2(u_tilt.x + 0.18, -u_tilt.y + 0.28))), 0.0, 1.0);
-  vec3 rimGlow = mix(cBronze, cChampagne, 0.36) * edgeRim * rimLight * (0.07 + 0.12 * tiltMag);
-
-  vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil + rimGlow;
-
-  // Keep lower third pure matte ebony for crisp ivory Elo & quote contrast
-  float lowerFloor = smoothstep(0.08, 0.36, uv.y);
-  color = mix(baseMetal + metalSheen * 0.35 + rimGlow * 0.45, color, lowerFloor);
+  vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil;
+  color = mix(baseMetal + metalSheen * 0.35, color, smoothstep(0.08, 0.35, uv.y));
 
   gl_FragColor = vec4(color, 1.0);
 }
@@ -142,13 +101,16 @@ export class FoilRenderer {
     this.program = null;
     this.uniforms = {};
     this.mode = 'none';
+    this._lastKey = '';
     this._init();
   }
 
   _init() {
     const gl = this.canvas.getContext('webgl', {
       alpha: false,
-      antialias: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
@@ -188,7 +150,7 @@ export class FoilRenderer {
       tilt: gl.getUniformLocation(prog, 'u_tilt'),
       seed: gl.getUniformLocation(prog, 'u_seed'),
       brassTone: gl.getUniformLocation(prog, 'u_brassTone'),
-      res: gl.getUniformLocation(prog, 'u_res'),
+      aspect: gl.getUniformLocation(prog, 'u_aspect'),
     };
     this.mode = 'webgl';
   }
@@ -198,7 +160,6 @@ export class FoilRenderer {
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-      console.warn('Foil shader compile error:', gl.getShaderInfoLog(sh));
       gl.deleteShader(sh);
       return null;
     }
@@ -206,21 +167,29 @@ export class FoilRenderer {
   }
 
   setConfig(seed, brassTone = 0.0) {
-    this.seed = seed;
-    this.brassTone = brassTone;
+    if (this.seed !== seed || this.brassTone !== brassTone) {
+      this.seed = seed;
+      this.brassTone = brassTone;
+      this._lastKey = '';
+    }
   }
 
   resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pw = Math.max(2, Math.round(w * dpr));
-    const ph = Math.max(2, Math.round(h * dpr));
+    // Cap at 1x CSS pixels (max 360x520) for silky 60-120 FPS mobile & desktop performance
+    const pw = Math.max(2, Math.min(360, Math.round(w)));
+    const ph = Math.max(2, Math.min(520, Math.round(h)));
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;
+      this._lastKey = '';
     }
   }
 
   render(tx = 0, ty = 0) {
+    const key = `${this.seed}|${this.brassTone}|${tx.toFixed(3)}|${ty.toFixed(3)}|${this.canvas.width}x${this.canvas.height}`;
+    if (key === this._lastKey) return;
+    this._lastKey = key;
+
     if (this.mode === 'webgl') {
       const gl = this.gl;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -228,7 +197,7 @@ export class FoilRenderer {
       gl.uniform2f(this.uniforms.tilt, tx, ty);
       gl.uniform1f(this.uniforms.seed, this.seed);
       gl.uniform1f(this.uniforms.brassTone, this.brassTone);
-      gl.uniform2f(this.uniforms.res, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.uniforms.aspect, this.canvas.width / Math.max(this.canvas.height, 1));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (this.ctx2d) {
       this._render2D(tx, ty);
@@ -256,22 +225,15 @@ export class FoilRenderer {
     ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = `rgba(214, 178, 110, ${(0.14 + tiltMag * 0.16).toFixed(3)})`;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.0;
     for (let y = h * 0.05; y < h * 0.64; y += 6) {
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 12) {
-        const wy = y + Math.sin(x * 0.018 + this.seed + y * 0.01 + tx * 0.35) * 14;
+      for (let x = 0; x <= w; x += 14) {
+        const wy = y + Math.sin(x * 0.02 + this.seed + y * 0.012) * 12;
         if (x === 0) ctx.moveTo(x, wy);
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
-    }
-  }
-
-  destroy() {
-    if (this.gl) {
-      const ext = this.gl.getExtension('WEBGL_lose_context');
-      if (ext) ext.loseContext();
     }
   }
 }
