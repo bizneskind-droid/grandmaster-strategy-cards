@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Grandmaster Strategy Cards — Top 10 Chess Legends</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Dynamic RGB chromatic dispersion SVG filters for swipe motion blur (off when settled) -->
+  <svg class="svg-defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="swipe-chroma-left" x="-12%" y="-6%" width="124%" height="112%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix"
+          values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+        <feColorMatrix in="SourceGraphic" type="matrix"
+          values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb" />
+        <feOffset id="chroma-left-r" in="r" dx="-4" dy="0" result="r-shift" />
+        <feOffset id="chroma-left-gb" in="gb" dx="4" dy="0" result="gb-shift" />
+        <feBlend in="r-shift" in2="gb-shift" mode="screen" result="merged" />
+        <feGaussianBlur id="chroma-left-blur" in="merged" stdDeviation="1.6 0.2" />
+      </filter>
+      <filter id="swipe-chroma-right" x="-12%" y="-6%" width="124%" height="112%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix"
+          values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+        <feColorMatrix in="SourceGraphic" type="matrix"
+          values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb" />
+        <feOffset id="chroma-right-r" in="r" dx="4" dy="0" result="r-shift" />
+        <feOffset id="chroma-right-gb" in="gb" dx="-4" dy="0" result="gb-shift" />
+        <feBlend in="r-shift" in2="gb-shift" mode="screen" result="merged" />
+        <feGaussianBlur id="chroma-right-blur" in="merged" stdDeviation="1.6 0.2" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="stage" id="stage">
+    <!-- Ambient radial dark studio light -->
+    <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+
+    <!-- Minimal top bar: quiet edition label on left, anodized metallic EN/RU switcher on top-right -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-label" id="brand-label">GRANDMASTER EDITION</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-counter" id="brand-counter">01 / 10</span>
+      </div>
+
+      <div class="controls-cluster">
+        <button class="sound-btn" id="sound-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
+          <svg class="icon-sound-on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3z" />
+            <path d="M13.5 7.2a4.2 4.2 0 0 1 0 5.6" />
+            <path d="M15.8 5.2a7 7 0 0 1 0 9.6" />
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3z" />
+            <path d="M13.5 8l4 4m0-4l-4 4" />
+          </svg>
+        </button>
+
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language" data-lang="en">
+          <span class="lang-thumb" aria-hidden="true"></span>
+          <button class="lang-opt is-active" type="button" data-set-lang="en" aria-pressed="true">EN</button>
+          <button class="lang-opt" type="button" data-set-lang="ru" aria-pressed="false">RU</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3D Card Carousel Stage -->
+    <main class="carousel-stage" id="carousel-stage">
+      <button class="nav-arrow nav-prev" id="nav-prev" type="button" aria-label="Previous grandmaster">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+
+      <div class="deck-viewport" id="deck-viewport">
+        <!-- 3 recycled physical card slots: prev (-1), active (0), next (+1) -->
+        <div class="card-slot" data-slot="-1"></div>
+        <div class="card-slot is-center" data-slot="0"></div>
+        <div class="card-slot" data-slot="1"></div>
+      </div>
+
+      <button class="nav-arrow nav-next" id="nav-next" type="button" aria-label="Next grandmaster">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+    </main>
+
+    <!-- Quiet editorial footer echoing the reference's balanced lower bars -->
+    <footer class="deck-footer">
+      <div class="gm-caption" id="gm-caption">
+        <div class="gm-name" id="gm-name">Magnus Carlsen</div>
+        <div class="gm-meta" id="gm-meta">16th World Champion · All-time Elo record</div>
+      </div>
+
+      <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
+
+      <div class="deck-hint" id="deck-hint">Tilt to catch light · Swipe or use ← →</div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,719 @@
+:root {
+  --bg-obsidian: #07080a;
+  --bg-surface: #0c0e11;
+  --text-primary: #f2f6f4;
+  --text-secondary: rgba(210, 222, 217, 0.62);
+  --text-muted: rgba(176, 192, 185, 0.38);
+  --foil-mint: #5eead4;
+  --foil-emerald: #34d399;
+  --card-w: min(352px, calc(100vw - 44px));
+  --card-h: calc(var(--card-w) * 1.445);
+  --card-radius: 26px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 44%, rgba(28, 52, 45, 0.22) 0%, rgba(10, 12, 14, 0.94) 55%, #050607 100%);
+  overflow: hidden;
+}
+
+/* Dynamic ambient backdrop light reacting softly to card tilt */
+.ambient-glow {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  opacity: 0.55;
+  background: radial-gradient(circle 420px at var(--glow-x, 54%) var(--glow-y, 40%), rgba(52, 211, 153, 0.14), rgba(16, 185, 129, 0.04) 40%, transparent 72%);
+  transition: opacity 0.4s ease;
+  z-index: 0;
+}
+
+/* === TOP BAR === */
+.topbar {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a7f3d0, #10b981);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+}
+
+.brand-sep {
+  opacity: 0.28;
+}
+
+.brand-counter {
+  color: rgba(235, 245, 240, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sound button: brushed dark anodized metal circle */
+.sound-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: linear-gradient(160deg, rgba(28, 33, 35, 0.86), rgba(11, 13, 15, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+  color: rgba(215, 232, 225, 0.78);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.sound-btn:hover {
+  border-color: rgba(110, 231, 183, 0.38);
+  color: #ecfdf5;
+}
+
+.sound-btn:active {
+  transform: scale(0.94);
+}
+
+.sound-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sound-btn .icon-sound-off { display: none; }
+.sound-btn[aria-pressed="false"] .icon-sound-on { display: none; }
+.sound-btn[aria-pressed="false"] .icon-sound-off { display: block; color: rgba(215, 232, 225, 0.4); }
+
+/* Language Switcher: Precision dark anodized metal segmented pill (EN | RU) */
+.lang-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 88px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 999px;
+  background: linear-gradient(170deg, rgba(22, 26, 28, 0.94), rgba(9, 11, 13, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.8),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.lang-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  height: calc(100% - 6px);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(64, 108, 94, 0.52), rgba(24, 36, 33, 0.92));
+  border: 1px solid rgba(110, 231, 183, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.25),
+    0 2px 10px rgba(16, 185, 129, 0.22);
+  transform: translateX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.lang-switch[data-lang="ru"] .lang-thumb {
+  transform: translateX(100%);
+}
+
+.lang-opt {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: rgba(205, 218, 212, 0.52);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  height: 100%;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+
+.lang-opt:hover {
+  color: rgba(235, 248, 242, 0.85);
+}
+
+.lang-opt.is-active {
+  color: #ecfdf5;
+  text-shadow: 0 0 12px rgba(94, 234, 212, 0.45);
+}
+
+.sound-btn:focus-visible,
+.lang-opt:focus-visible,
+.nav-arrow:focus-visible,
+.rail-pip:focus-visible {
+  outline: 1.5px solid rgba(94, 234, 212, 0.72);
+  outline-offset: 2px;
+}
+
+/* === CAROUSEL STAGE === */
+.carousel-stage {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1120px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deck-viewport {
+  position: relative;
+  width: 100%;
+  height: calc(var(--card-h) + 54px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1250px;
+  perspective-origin: 50% 48%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.deck-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.card-slot {
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+  pointer-events: none;
+}
+
+.card-slot.is-center {
+  pointer-events: auto;
+  z-index: 5;
+}
+
+/* === METALLIC ANODIZED STRATEGY CARD === */
+.metal-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  transform-style: preserve-3d;
+  will-change: transform;
+  /* Heavy physical drop shadow on dark studio backdrop */
+  box-shadow:
+    0 34px 72px -18px rgba(0, 0, 0, 0.92),
+    0 12px 28px -8px rgba(0, 0, 0, 0.78),
+    0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Razor-thin machined metallic bevel edge catching specular light based on tilt */
+.card-bevel {
+  position: absolute;
+  inset: -1.25px;
+  border-radius: calc(var(--card-radius) + 1.25px);
+  padding: 1.25px;
+  background:
+    radial-gradient(
+      280px circle at var(--spec-x, 72%) var(--spec-y, 20%),
+      rgba(220, 252, 240, 0.78) 0%,
+      rgba(94, 234, 185, 0.38) 28%,
+      rgba(255, 255, 255, 0.14) 55%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.card-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  background: #080a0c;
+  isolation: isolate;
+}
+
+/* Layer 1: Live WebGL micro-etched holographic metal foil canvas */
+.foil-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+/* Layer 2: Floating foil-stamped chess emblems (2 top-left, 3 top-right) */
+.foil-emblems {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transform: translate3d(calc(var(--tx, 0) * -4px), calc(var(--ty, 0) * -4px), 0);
+}
+
+.emblem-col {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.emblem-left {
+  top: 56px;
+  left: 20px;
+}
+
+.emblem-right {
+  top: 52px;
+  right: 20px;
+  gap: 15px;
+}
+
+.foil-emblem {
+  width: 44px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  /* Iridescent brushed platinum-mint foil coloration with dark embossed seating */
+  color: hsla(calc(var(--foil-hue, 158) + var(--tx, 0) * 18), 54%, calc(82% + var(--ty, 0) * -6%), 0.95);
+  filter:
+    drop-shadow(0 0 5px rgba(4, 8, 7, 0.96))
+    drop-shadow(0 2px 9px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 10px hsla(var(--foil-hue, 158), 75%, 56%, 0.28));
+  opacity: 0.96;
+  transition: color 0.08s linear;
+}
+
+.foil-emblem svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.emblem-left .foil-emblem:nth-child(2) {
+  width: 48px;
+  height: 36px;
+  opacity: 0.86;
+}
+
+.emblem-right .foil-emblem:nth-child(1) {
+  width: 42px;
+  height: 42px;
+}
+
+.emblem-right .foil-emblem:nth-child(2) {
+  width: 38px;
+  height: 38px;
+  opacity: 0.88;
+}
+
+.emblem-right .foil-emblem:nth-child(3) {
+  width: 36px;
+  height: 36px;
+  opacity: 0.78;
+}
+
+/* Layer 3: Laser-engraved monochrome portrait with subtle 3D parallax */
+.portrait-wrap {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  width: 86%;
+  height: 70%;
+  transform: translate3d(calc(-50% + var(--tx, 0) * 5.5px), calc(var(--ty, 0) * 4.5px), 0);
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+  filter: contrast(1.06) brightness(1.02) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.85));
+  -webkit-user-drag: none;
+}
+
+/* Smooth lower obsidian metal fade so hero ELO + handwriting sit on crisp dark metal */
+.card-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(6, 8, 9, 0.36) 0%,
+      rgba(6, 8, 9, 0.0) 16%,
+      rgba(6, 8, 9, 0.0) 50%,
+      rgba(7, 9, 11, 0.82) 67%,
+      rgba(7, 9, 11, 0.98) 79%,
+      #07090b 100%
+    );
+}
+
+/* Layer 4: Dynamic anodized metallic specular glare sweep across the entire face */
+.card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+  background:
+    radial-gradient(
+      260px circle at var(--spec-x, 70%) var(--spec-y, 22%),
+      rgba(176, 255, 228, 0.18) 0%,
+      rgba(110, 231, 183, 0.06) 36%,
+      transparent 70%
+    ),
+    linear-gradient(
+      calc(125deg + var(--tx, 0) * 32deg),
+      transparent 28%,
+      rgba(255, 255, 255, 0.055) 48%,
+      rgba(167, 243, 208, 0.07) 52%,
+      transparent 68%
+    );
+}
+
+/* Layer 5: Crisp card typography */
+.card-city {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  right: 22px;
+  z-index: 14;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(235, 244, 240, 0.84);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.card-bottom {
+  position: absolute;
+  left: 22px;
+  right: 44px;
+  bottom: 22px;
+  z-index: 14;
+  pointer-events: none;
+}
+
+.card-stat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.card-elo {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(38px, 11vw, 48px);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: #f6faf8;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+}
+
+.card-elo-unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: rgba(202, 216, 210, 0.62);
+}
+
+.handwriting-wrap {
+  width: 100%;
+  height: 40px;
+  margin-top: 2px;
+}
+
+.handwriting-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Vertical micro-label along bottom-right metal edge (exact match to reference) */
+.card-edge-tag {
+  position: absolute;
+  right: 14px;
+  bottom: 24px;
+  z-index: 14;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: rgba(206, 220, 214, 0.56);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Subtle interactive touch/pointer spotlight ring on hold (homage to reference demo) */
+.pointer-halo {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 70%);
+  transform: translate(-50%, -50%) scale(0.75);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 18;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.pointer-halo.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* === DESKTOP NAV CHEVRONS === */
+.nav-arrow {
+  position: relative;
+  z-index: 15;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(160deg, rgba(24, 29, 31, 0.72), rgba(10, 12, 14, 0.85));
+  color: rgba(220, 234, 228, 0.68);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.nav-arrow:hover {
+  border-color: rgba(94, 234, 212, 0.38);
+  color: #ecfdf5;
+  background: linear-gradient(160deg, rgba(34, 48, 44, 0.82), rgba(12, 16, 17, 0.92));
+  transform: scale(1.06);
+}
+
+.nav-arrow:active {
+  transform: scale(0.95);
+}
+
+.nav-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* === FOOTER CHROME (minimalist balanced lines matching reference) === */
+.deck-footer {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  width: 100%;
+  max-width: 440px;
+}
+
+.gm-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 42px;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.gm-caption.is-swapping {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.gm-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgba(242, 248, 245, 0.92);
+}
+
+.gm-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+/* 10-card anodized metallic progress rail */
+.deck-rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rail-pip {
+  width: 18px;
+  height: 4px;
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rail-pip::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(210, 224, 218, 0.16);
+  transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.rail-pip:hover::after {
+  background: rgba(167, 243, 208, 0.45);
+}
+
+.rail-pip.is-active {
+  width: 32px;
+}
+
+.rail-pip.is-active::after {
+  background: linear-gradient(90deg, #34d399, #a7f3d0);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+}
+
+.deck-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 680px) {
+  :root {
+    --card-w: min(334px, calc(100vw - 38px));
+  }
+  .nav-arrow {
+    display: none;
+  }
+  .brand-label {
+    display: none;
+  }
+  .brand-sep {
+    display: none;
+  }
+  .stage {
+    padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .rail-pip {
+    width: 14px;
+  }
+  .rail-pip.is-active {
+    width: 26px;
+  }
+}
+
+@media (max-height: 700px) {
+  :root {
+    --card-w: min(300px, calc((100dvh - 190px) / 1.445));
+  }
+  .deck-hint {
+    display: none;
+  }
+}

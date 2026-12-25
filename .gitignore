@@ -1,0 +1,5 @@
+assets/raw/
+assets/cropped/
+assets/masks/
+.DS_Store
+*.log
