@@ -1,9 +1,9 @@
 /**
  * Real-time WebGL 3D Curved Cylinder Deck Renderer (Ebony & Brass).
  * - Renders all visible grandmaster cards onto a single hardware-accelerated WebGL canvas
- * - Dead-flat with tactile 3D pointer/touch tilt at rest (zero idle drift)
- * - Sculptural 3D cylindrical bend during horizontal swipes (top & bottom edges physically arc
- *   around a vertical cylinder with depth-of-field blur, subtle chromatic fringe & rim fade)
+ * - Motionless refined static 3D resting poise (matching ref.mp4) with tactile 3D pointer/touch tilt
+ * - C1-continuous cylindrical unroll during horizontal swipes (flatHalf = W * 0.50 -> zero snap/pop)
+ *   with depth-of-field blur, subtle chromatic fringe & rim fade
  * - Live procedural micro-etched antique-brass guilloché shader + crisp 2x portrait/typography
  *   composite + live animated Caveat handwriting layer + interactive touch halo ring
  * - Includes lightweight Canvas 2D fallback if WebGL is unavailable
@@ -38,6 +38,24 @@ uniform float u_flipScale; // subtle physical lift during flip (1.0..1.055)
 
 varying vec2 v_uv;
 varying float v_theta;     // local cylinder wrap angle (rad)
+varying float v_poise;     // resting 3D poise weight (0..1)
+
+vec3 cylMap(float xFlat, float y, float flatHalf, float cylR, out float outTheta) {
+  float absX = abs(xFlat);
+  float sgn = xFlat < 0.0 ? -1.0 : 1.0;
+  float excess = max(0.0, absX - flatHalf);
+  float rawTheta = excess / max(cylR, 1.0);
+  float clampedTheta = min(rawTheta, 1.50);
+  outTheta = sgn * rawTheta;
+  if (excess <= 0.0) {
+    return vec3(xFlat, y, 0.0);
+  }
+  return vec3(
+    sgn * (flatHalf + cylR * sin(clampedTheta)),
+    y,
+    cylR * (cos(clampedTheta) - 1.0)
+  );
+}
 
 void main() {
   v_uv = a_uv;
@@ -45,51 +63,56 @@ void main() {
   float W = u_cardSize.x;
   float H = u_cardSize.y;
 
-  // Center card is dead-flat at rest; as swipe begins, smoothly arcs onto wide convex cylinder
-  float swipeAmt = u_isCenter > 0.5
-    ? smoothstep(0.0, 0.22, abs(u_offset))
-    : 1.0;
-
   // Local card coordinates (origin at card center, Y up)
   float lx = (a_uv.x - 0.5) * W;
   float ly = (0.5 - a_uv.y) * H;
 
-  // Flat interactive 3D tilt (active card only, fades out as swipe or flip engages)
-  float flipAmt = smoothstep(0.0, 0.06, abs(u_flipY));
-  float tiltStrength = u_isCenter * (1.0 - swipeAmt) * (1.0 - flipAmt);
-  float rotY = u_tilt.x * 0.245 * tiltStrength;
-  float rotX = -u_tilt.y * 0.195 * tiltStrength;
-
-  float cy = cos(rotY);
-  float sy = sin(rotY);
-  float cx = cos(rotX);
-  float sx = sin(rotX);
-
-  // Apply X tilt then Y tilt
-  float ty1 = ly * cx;
-  float tz1 = ly * sx;
-  vec3 pFlat = vec3(
-    lx * cy + tz1 * sy,
-    ty1,
-    -lx * sy + tz1 * cy
-  );
-
-  // Wide, gentle sculptural convex cylinder (matches ref.mp4 rounded arc with crisp outer rounded corners)
+  // C1-continuous wide cylinder with flatHalf = exact half-width of the card:
+  // At u_pos = 0 every vertex lies inside |xFlat| <= flatHalf (100% flat automatically),
+  // and incoming cards unroll pixel by pixel off the cylinder down to the last millimeter.
   float spacing = W * 1.24;
-  float cylR = W * 1.06;
+  float flatHalf = W * 0.50;
+  float cylR = W * 0.78;
 
-  float xFlat = u_pos * spacing + lx;
-  float sgn = xFlat < 0.0 ? -1.0 : 1.0;
-  float rawTheta = abs(xFlat) / max(cylR, 1.0);
-  float clampedTheta = min(rawTheta, 1.50);
+  float centerXFlat = u_pos * spacing;
+  float xFlat = centerXFlat + lx;
 
-  float cylX = sgn * cylR * sin(clampedTheta);
-  float cylZ = cylR * (cos(clampedTheta) - 1.0);
-  vec3 pCyl = vec3(cylX, ly, cylZ);
+  float vTheta;
+  vec3 p = cylMap(xFlat, ly, flatHalf, cylR, vTheta);
+  float cTheta;
+  vec3 pCenter = cylMap(centerXFlat, 0.0, flatHalf, cylR, cTheta);
 
-  // Seamless blend between flat card at rest and wide curved cylinder during swipe
-  vec3 p = mix(pFlat, pCyl, swipeAmt);
-  v_theta = sgn * rawTheta * swipeAmt;
+  // Smoothly engage static 3D resting poise (matching ref.mp4) and interactive tilt around card center
+  float flipAmt = u_isCenter > 0.5 ? smoothstep(0.0, 0.18, abs(u_flipY)) : 0.0;
+  float poiseAmt = (1.0 - smoothstep(0.0, 0.65, abs(u_pos))) * (1.0 - flipAmt);
+  float tiltStrength = u_isCenter * (1.0 - smoothstep(0.0, 0.35, abs(u_pos))) * (1.0 - flipAmt);
+
+  // Refined static resting poise matching ref.mp4 (00:00.750-00:00.917, 00:07.750-00:08.000):
+  // subtle counterclockwise roll (+2.3 deg Y-up), gentle 3D yaw (-6 deg) and pitch (+3.5 deg)
+  float rotZ = 0.040 * poiseAmt;
+  float rotY = -0.105 * poiseAmt + u_tilt.x * 0.245 * tiltStrength;
+  float rotX = 0.061 * poiseAmt - u_tilt.y * 0.195 * tiltStrength;
+
+  if (abs(rotZ) > 0.0001 || abs(rotY) > 0.0001 || abs(rotX) > 0.0001) {
+    vec3 lp = p - pCenter;
+
+    float cz = cos(rotZ);
+    float sz = sin(rotZ);
+    vec3 pz = vec3(lp.x * cz - lp.y * sz, lp.x * sz + lp.y * cz, lp.z);
+
+    float cx = cos(rotX);
+    float sx = sin(rotX);
+    vec3 px = vec3(pz.x, pz.y * cx - pz.z * sx, pz.y * sx + pz.z * cx);
+
+    float cy = cos(rotY);
+    float sy = sin(rotY);
+    vec3 py = vec3(px.x * cy + px.z * sy, px.y, -px.x * sy + px.z * cy);
+
+    p = pCenter + py;
+  }
+
+  v_theta = vTheta;
+  v_poise = poiseAmt;
 
   // 3D front-face flip rotation (0 -> +PI/2) with subtle physical lift for Biography transition
   if (u_isCenter > 0.5 && abs(u_flipY) > 0.0001) {
@@ -106,7 +129,7 @@ void main() {
   // Perspective camera: sculpted arc during swipe, matching CSS perspective during 3D card flip
   float swipeCamZ = W * 2.05;
   float flipCamZ = max(960.0, W * 3.10);
-  float camZ = mix(swipeCamZ, flipCamZ, u_isCenter > 0.5 ? flipAmt : 0.0);
+  float camZ = mix(swipeCamZ, flipCamZ, flipAmt);
   float persp = camZ / max(camZ - p.z, 1.0);
 
   vec2 screenPx = p.xy * persp;
@@ -120,6 +143,7 @@ precision highp float;
 
 varying vec2 v_uv;      // (0,0) top-left, (1,1) bottom-right
 varying float v_theta;  // local bend angle in radians
+varying float v_poise;  // resting 3D poise weight (0..1)
 
 uniform sampler2D u_cardTex;
 uniform sampler2D u_hwTex;
@@ -197,8 +221,8 @@ void main() {
   float aspect = u_cardSize.x / max(u_cardSize.y, 1.0);
   vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 
-  // Effective tilt combines interactive pointer/touch tilt + cylinder curvature + 3D flip brass sheen sweep!
-  vec2 effTilt = u_tilt + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
+  // Effective tilt combines interactive pointer/touch tilt + resting poise light catch + cylinder + flip sweep
+  vec2 effTilt = u_tilt + vec2(0.11, -0.06) * v_poise + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
   float tiltMag = min(1.35, length(effTilt));
 
   // Layer 1: Matte ebony base + micro-etched antique brass guilloché waves
@@ -688,11 +712,12 @@ export class CurvedDeckRenderer {
       gl.uniform1i(u.hwTex, 1);
 
       // Draw back-to-front (outer curved cards first, center active card last)
-      // At rest (|offset| < 0.006) or while flipping into Biography, skip side cards completely
+      // At rest (|offset| <= 0.004) or while flipping into Biography, skip side cards completely
       const absOff = Math.abs(offset);
+      const rawSide = Math.max(0, Math.min(1, (absOff - 0.004) / 0.14));
       const sideAlpha = Math.abs(flipY) > 0.001
         ? 0
-        : Math.max(0, Math.min(1, (absOff - 0.006) / 0.10));
+        : rawSide * rawSide * (3 - 2 * rawSide);
       const ordered = slots
         .map((s) => ({ s, pos: s.rel + offset }))
         .filter((item) => {

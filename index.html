@@ -32,6 +32,59 @@
     </div>
   </div>
 
+  <!-- Shared sculptural chess piece outlines for Biography parallax layer -->
+  <svg class="bio-piece-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="piece-pawn" viewBox="0 0 80 112">
+        <circle cx="40" cy="24" r="11.2" />
+        <path d="M27.5 39.2c3.8-2 21.2-2 25 0 1.4.8 1.2 3.2-.5 3.6-4.6 1-19.4 1-24 0-1.7-.4-1.9-2.8-.5-3.6z" />
+        <path d="M32.4 43.2c-.6 13-3.8 25.4-11.2 36.8h37.6c-7.4-11.4-10.6-23.8-11.2-36.8" />
+        <path d="M18.2 80h43.6c2.2 0 3.8 1.7 3.8 3.8v2.4c0 1.8-1.4 3.2-3.2 3.2H17.6c-1.8 0-3.2-1.4-3.2-3.2v-2.4c0-2.1 1.6-3.8 3.8-3.8z" />
+        <path d="M13.2 89.4h53.6c1.7 0 3 1.4 3 3.2v4.4H10.2v-4.4c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-king" viewBox="0 0 80 124">
+        <path d="M40 7v14M33.5 13.5h13" />
+        <path d="M24 31c0-6.2 7.2-10 16-10s16 3.8 16 10c0 6.8-3.8 13.4-7.4 18.8H31.4C27.8 44.4 24 37.8 24 31z" />
+        <path d="M26 50h28c1.8 0 3 1.3 3 3s-1.2 3-3 3H26c-1.8 0-3-1.3-3-3s1.2-3 3-3z" />
+        <path d="M31 56c-.8 12.6-3.6 24.4-10.2 34.5h38.4C52.6 80.4 49.8 68.6 49 56" />
+        <path d="M17.5 90.5h45c2.2 0 3.8 1.7 3.8 3.8v2.7c0 1.8-1.4 3.2-3.2 3.2H16.9c-1.8 0-3.2-1.4-3.2-3.2v-2.7c0-2.1 1.6-3.8 3.8-3.8z" />
+        <path d="M12.5 100.2h55c1.8 0 3 1.4 3 3.3v4.5H9.5v-4.5c0-1.9 1.2-3.3 3-3.3z" />
+      </symbol>
+      <symbol id="piece-queen" viewBox="0 0 80 120">
+        <circle cx="15" cy="24" r="3" />
+        <circle cx="27" cy="17.5" r="3.1" />
+        <circle cx="40" cy="14" r="3.4" />
+        <circle cx="53" cy="17.5" r="3.1" />
+        <circle cx="65" cy="24" r="3" />
+        <path d="M17.5 28.5l8.8 21.5h27.4l8.8-21.5-10.6 9.8-11.9-18.8-11.9 18.8-10.6-9.8z" />
+        <path d="M25.5 50h29c1.7 0 2.8 1.2 2.8 2.8s-1.1 2.8-2.8 2.8h-29c-1.7 0-2.8-1.2-2.8-2.8s1.1-2.8 2.8-2.8z" />
+        <path d="M30.8 55.8c-.7 12-3.6 22.8-9.8 32.7h38c-6.2-9.9-9.1-20.7-9.8-32.7" />
+        <path d="M17.5 88.5h45c2.1 0 3.7 1.6 3.7 3.7v2.5c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 97.8h55c1.7 0 3 1.4 3 3.2v4.5H9.5V101c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-rook" viewBox="0 0 80 114">
+        <path d="M19 16h9.5v9.5h6.5V16h10v9.5h6.5V16H61v17.5l-6.8 5.2v2.8H25.8v-2.8L19 33.5V16z" />
+        <path d="M26.5 41.5h27l4.8 40.5H21.7l4.8-40.5z" />
+        <path d="M17.5 82h45c2.1 0 3.7 1.6 3.7 3.7v2.6c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.6c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 91.4h55c1.7 0 3 1.4 3 3.2v4.4H9.5v-4.4c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-bishop" viewBox="0 0 80 118">
+        <circle cx="40" cy="14.5" r="4.2" />
+        <path d="M40 20.5c10 6.4 15.8 16.5 15.8 25.5 0 6.5-3.4 11.4-7.8 14.5H32c-4.4-3.1-7.8-8-7.8-14.5 0-9 5.8-19.1 15.8-25.5z" />
+        <path d="M35.5 41.5l11-11" />
+        <path d="M27.5 60.5h25c1.6 0 2.7 1.2 2.7 2.7s-1.1 2.7-2.7 2.7h-25c-1.6 0-2.7-1.2-2.7-2.7s1.1-2.7 2.7-2.7z" />
+        <path d="M31.5 66c-.8 8.8-3.8 15.8-9.5 21.8h36c-5.7-6-8.7-13-9.5-21.8" />
+        <path d="M17.8 87.8h44.4c2.1 0 3.6 1.6 3.6 3.6v2.5c0 1.7-1.4 3.1-3.1 3.1H17.3c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2 1.5-3.6 3.6-3.6z" />
+        <path d="M12.8 97h54.4c1.7 0 3 1.4 3 3.2v4.3H9.8v-4.3c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-knight" viewBox="0 0 80 116">
+        <path d="M56.5 85.5c1.6-17.8-2.4-33.5-11.2-45.8-3-4.2-7-7.4-11.6-9.2l3.8-10.2-11.2 5.4c-7.8 3.8-14 11.2-17.2 20.6L14 58.8l9.4 5.2 10.6-6.4c2.2-1.3 4.8-.6 5.6 1.1 1 2.2-.4 5.1-3.4 7.4-7.4 5.6-11.8 12.1-13.2 19.4h33.5z" />
+        <path d="M17.5 85.5h45c2.1 0 3.7 1.6 3.7 3.7v2.5c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 94.8h55c1.7 0 3 1.4 3 3.2v4.5H9.5V98c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+    </defs>
+  </svg>
+
   <!-- Card Stage + Flip-and-Expand Back-of-Card Biography Shell -->
   <div class="app-shell" id="app-shell" data-view="card">
 
@@ -68,74 +121,52 @@
       </footer>
     </section>
 
-    <!-- View 2: Back-of-Card Editorial Biography Screen (flips & expands from active card) -->
+    <!-- View 2: Back-of-Card Obsidian Monograph Biography (flips & expands from active card) -->
     <section class="bio-view" id="bio-view" aria-label="Grandmaster biography" aria-hidden="true">
       <div class="bio-card-sheen" id="bio-card-sheen" aria-hidden="true"></div>
-      <div class="bio-card-ornament" id="bio-card-ornament" aria-hidden="true"></div>
+
+      <!-- Engraved reverse of the card (visible during 3D flip) with centered Staunton Pawn -->
+      <div class="bio-card-ornament" id="bio-card-ornament" aria-hidden="true">
+        <svg class="bio-back-pawn" viewBox="0 0 80 112" fill="none" aria-hidden="true">
+          <circle cx="40" cy="24" r="11.2" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M27.5 39.2c3.8-2 21.2-2 25 0 1.4.8 1.2 3.2-.5 3.6-4.6 1-19.4 1-24 0-1.7-.4-1.9-2.8-.5-3.6z" stroke="currentColor" stroke-width="1.2" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M32.4 43.2c-.6 13-3.8 25.4-11.2 36.8h37.6c-7.4-11.4-10.6-23.8-11.2-36.8" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.035)" />
+          <path d="M18.2 80h43.6c2.2 0 3.8 1.7 3.8 3.8v2.4c0 1.8-1.4 3.2-3.2 3.2H17.6c-1.8 0-3.2-1.4-3.2-3.2v-2.4c0-2.1 1.6-3.8 3.8-3.8z" stroke="currentColor" stroke-width="1.2" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M13.2 89.4h53.6c1.7 0 3 1.4 3 3.2v4.4H10.2v-4.4c0-1.8 1.3-3.2 3-3.2z" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.055)" />
+          <line x1="28" y1="84.7" x2="52" y2="84.7" stroke="currentColor" stroke-width="0.8" opacity="0.42" />
+        </svg>
+      </div>
+
+      <!-- Multi-depth scroll-parallax drifting chess pieces behind biography text -->
+      <div class="bio-parallax" id="bio-parallax" aria-hidden="true">
+        <!-- Far plane -->
+        <svg class="bio-piece depth-far bp-1" data-speed="0.14" data-base-rot="-12" data-rot-speed="0.014" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
+        <svg class="bio-piece depth-far bp-2" data-speed="0.16" data-base-rot="15" data-rot-speed="-0.016" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
+        <svg class="bio-piece depth-far bp-3" data-speed="0.13" data-base-rot="9" data-rot-speed="0.012" viewBox="0 0 80 114"><use href="#piece-rook" /></svg>
+        <!-- Mid plane -->
+        <svg class="bio-piece depth-mid bp-4" data-speed="0.30" data-base-rot="-16" data-rot-speed="0.024" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
+        <svg class="bio-piece depth-mid bp-5" data-speed="0.32" data-base-rot="13" data-rot-speed="-0.022" viewBox="0 0 80 120"><use href="#piece-queen" /></svg>
+        <svg class="bio-piece depth-mid bp-6" data-speed="0.28" data-base-rot="-10" data-rot-speed="0.020" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
+        <!-- Near plane -->
+        <svg class="bio-piece depth-near bp-7" data-speed="0.48" data-base-rot="-14" data-rot-speed="0.032" viewBox="0 0 80 124"><use href="#piece-king" /></svg>
+        <svg class="bio-piece depth-near bp-8" data-speed="0.52" data-base-rot="18" data-rot-speed="-0.034" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
+        <svg class="bio-piece depth-near bp-9" data-speed="0.45" data-base-rot="11" data-rot-speed="-0.028" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
+      </div>
 
       <div class="bio-inner" id="bio-inner">
-        <div class="bio-sticky-bar">
-          <button class="bio-back-btn" id="bio-back-top" type="button">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-            </svg>
-            <span id="bio-back-top-label">Back to card</span>
-          </button>
-        </div>
-
-        <div class="bio-container">
+        <article class="bio-container">
           <header class="bio-hero">
-            <div class="bio-title" id="bio-title"></div>
+            <div class="bio-eyebrow">
+              <span class="bio-title" id="bio-title"></span>
+              <span class="bio-years" id="bio-years"></span>
+            </div>
             <h1 class="bio-name" id="bio-name"></h1>
           </header>
-
-          <dl class="bio-meta-strip" id="bio-meta-strip">
-            <div class="bio-meta-cell">
-              <dt id="bio-label-years">Years</dt>
-              <dd id="bio-meta-years"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-origin">Origin</dt>
-              <dd id="bio-meta-origin"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-elo">Peak Elo</dt>
-              <dd id="bio-meta-elo"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-style">Playing style</dt>
-              <dd id="bio-meta-style"></dd>
-            </div>
-          </dl>
 
           <blockquote class="bio-lead" id="bio-lead"></blockquote>
 
           <div class="bio-prose" id="bio-paragraphs"></div>
-
-          <section class="bio-section" aria-labelledby="bio-milestones-heading">
-            <h2 class="bio-section-heading" id="bio-milestones-heading">Career milestones</h2>
-            <ol class="bio-milestones" id="bio-milestones"></ol>
-          </section>
-
-          <footer class="bio-footer">
-            <button class="bio-nav-btn bio-nav-prev" id="bio-prev" type="button">
-              <span class="bio-nav-dir" id="bio-prev-label">Previous dossier</span>
-              <span class="bio-nav-name" id="bio-prev-name"></span>
-            </button>
-
-            <button class="bio-back-btn bio-back-bottom" id="bio-back-bottom" type="button">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-              </svg>
-              <span id="bio-back-bottom-label">Back to card</span>
-            </button>
-
-            <button class="bio-nav-btn bio-nav-next" id="bio-next" type="button">
-              <span class="bio-nav-dir" id="bio-next-label">Next dossier</span>
-              <span class="bio-nav-name" id="bio-next-name"></span>
-            </button>
-          </footer>
-        </div>
+        </article>
       </div>
     </section>
 

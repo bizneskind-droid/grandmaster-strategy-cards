@@ -15,11 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const BIO_HANDOFF = 0.46;
 const BIO_FLIP_LIFT = 1.055;
 const BIO_ANIM_MS = 760;
-
-const BIO_META_LABELS = {
-  en: { years: 'Years', origin: 'Origin' },
-  ru: { years: 'Годы', origin: 'Откуда' },
-};
+const SWIPE_SPRING_OMEGA = 10.6;
 
 class ChessCardsApp {
   constructor() {
@@ -28,6 +24,8 @@ class ChessCardsApp {
     this.view = 'card'; // 'card' | 'bio'
     this.audio = new TactileAudio();
     this._rafId = null;
+    this._parallaxRafId = null;
+    this._lastTickTime = performance.now();
     this._tick = this._tick.bind(this);
     this._transitionLockUntil = 0;
 
@@ -97,35 +95,23 @@ class ChessCardsApp {
     this.navPrev = document.getElementById('nav-prev');
     this.navNext = document.getElementById('nav-next');
 
-    // Back-of-Card Biography DOM (no photo, no signature game)
+    // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
     this.bioView = document.getElementById('bio-view');
     this.bioInner = document.getElementById('bio-inner');
     this.bioCardSheen = document.getElementById('bio-card-sheen');
     this.bioCardOrnament = document.getElementById('bio-card-ornament');
-    this.bioBackTop = document.getElementById('bio-back-top');
-    this.bioBackTopLabel = document.getElementById('bio-back-top-label');
-    this.bioBackBottom = document.getElementById('bio-back-bottom');
-    this.bioBackBottomLabel = document.getElementById('bio-back-bottom-label');
+    this.bioParallax = document.getElementById('bio-parallax');
+    this._parallaxItems = Array.from(this.bioParallax.querySelectorAll('.bio-piece')).map((el) => ({
+      el,
+      speed: Number(el.dataset.speed) || 0.2,
+      baseRot: Number(el.dataset.baseRot) || 0,
+      rotSpeed: Number(el.dataset.rotSpeed) || 0,
+    }));
     this.bioTitle = document.getElementById('bio-title');
+    this.bioYears = document.getElementById('bio-years');
     this.bioName = document.getElementById('bio-name');
-    this.bioLabelYears = document.getElementById('bio-label-years');
-    this.bioLabelOrigin = document.getElementById('bio-label-origin');
-    this.bioLabelElo = document.getElementById('bio-label-elo');
-    this.bioLabelStyle = document.getElementById('bio-label-style');
-    this.bioMetaYears = document.getElementById('bio-meta-years');
-    this.bioMetaOrigin = document.getElementById('bio-meta-origin');
-    this.bioMetaElo = document.getElementById('bio-meta-elo');
-    this.bioMetaStyle = document.getElementById('bio-meta-style');
     this.bioLead = document.getElementById('bio-lead');
     this.bioParagraphs = document.getElementById('bio-paragraphs');
-    this.bioMilestonesHeading = document.getElementById('bio-milestones-heading');
-    this.bioMilestones = document.getElementById('bio-milestones');
-    this.bioPrev = document.getElementById('bio-prev');
-    this.bioPrevLabel = document.getElementById('bio-prev-label');
-    this.bioPrevName = document.getElementById('bio-prev-name');
-    this.bioNext = document.getElementById('bio-next');
-    this.bioNextLabel = document.getElementById('bio-next-label');
-    this.bioNextName = document.getElementById('bio-next-name');
 
     // Unified WebGL Curved Cylinder Renderer
     this.renderer = new CurvedDeckRenderer(this.deckCanvas, FOIL_GLYPHS);
@@ -309,22 +295,10 @@ class ChessCardsApp {
     const gm = GRANDMASTERS[this.index];
     const loc = gm[this.lang];
     const bio = loc.bio;
-    const ui = UI_COPY[this.lang];
-    const labels = BIO_META_LABELS[this.lang];
 
     this.bioTitle.textContent = bio.title;
+    this.bioYears.textContent = bio.years;
     this.bioName.textContent = loc.name;
-
-    this.bioLabelYears.textContent = labels.years;
-    this.bioLabelOrigin.textContent = labels.origin;
-    this.bioLabelElo.textContent = ui[gm.eloType];
-    this.bioLabelStyle.textContent = ui.playingStyle;
-
-    this.bioMetaYears.textContent = bio.years;
-    this.bioMetaOrigin.textContent = loc.city;
-    this.bioMetaElo.textContent = gm.elo;
-    this.bioMetaStyle.textContent = bio.archetype;
-
     this.bioLead.textContent = bio.lead;
 
     this.bioParagraphs.innerHTML = '';
@@ -333,28 +307,25 @@ class ChessCardsApp {
       p.textContent = text;
       this.bioParagraphs.appendChild(p);
     });
+  }
 
-    this.bioMilestonesHeading.textContent = ui.milestonesHeading;
-    this.bioMilestones.innerHTML = '';
-    bio.milestones.forEach((m) => {
-      const li = document.createElement('li');
-      li.className = 'bio-milestone-row';
-      const yr = document.createElement('span');
-      yr.className = 'bio-milestone-year';
-      yr.textContent = m.year;
-      const desc = document.createElement('span');
-      desc.className = 'bio-milestone-text';
-      desc.textContent = m.text;
-      li.append(yr, desc);
-      this.bioMilestones.appendChild(li);
+  _updateBioParallax() {
+    const scrollY = this.bioView.scrollTop || 0;
+    const entryOffset = (1 - smoothstep(0.68, 1.0, this.bioProgress)) * 36;
+    for (let i = 0; i < this._parallaxItems.length; i++) {
+      const item = this._parallaxItems[i];
+      const y = -scrollY * item.speed + entryOffset * item.speed;
+      const rot = item.baseRot + scrollY * item.rotSpeed;
+      item.el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+    }
+  }
+
+  _scheduleBioParallax() {
+    if (this._parallaxRafId !== null) return;
+    this._parallaxRafId = requestAnimationFrame(() => {
+      this._parallaxRafId = null;
+      this._updateBioParallax();
     });
-
-    const prevGm = GRANDMASTERS[mod(this.index - 1, N)][this.lang];
-    const nextGm = GRANDMASTERS[mod(this.index + 1, N)][this.lang];
-    this.bioPrevLabel.textContent = ui.prevBio;
-    this.bioPrevName.textContent = prevGm.name;
-    this.bioNextLabel.textContent = ui.nextBio;
-    this.bioNextName.textContent = nextGm.name;
   }
 
   _buildRail() {
@@ -377,8 +348,6 @@ class ChessCardsApp {
     this.navPrev.setAttribute('aria-label', ui.prevAria);
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
-    this.bioBackTopLabel.textContent = ui.backToCard;
-    this.bioBackBottomLabel.textContent = ui.backToCard;
 
     const pips = this.deckRail.querySelectorAll('.rail-pip');
     pips.forEach((pip, i) => pip.setAttribute('aria-label', GRANDMASTERS[i][this.lang].name));
@@ -397,7 +366,7 @@ class ChessCardsApp {
     this._wake();
   }
 
-  step(delta) {
+  step(delta, releaseVelOffset = 0) {
     if (!delta) return;
     this.audio.unlock();
     this.audio.playCardSwipe(delta > 0 ? 1 : -1);
@@ -408,7 +377,7 @@ class ChessCardsApp {
       ? Math.min(1.02, this.swipe.offset + 1)
       : Math.max(-1.02, this.swipe.offset - 1);
     this.swipe.targetOffset = 0;
-    this.swipe.velOffset = 0;
+    this.swipe.velOffset = clamp(releaseVelOffset, -4.8, 4.8);
     this.targetTilt.x = 0;
     this.targetTilt.y = 0;
     this.haloTargetAlpha = 0;
@@ -485,6 +454,7 @@ class ChessCardsApp {
       this.bioView.style.cssText = '';
       this.bioInner.style.cssText = '';
       this._bioScrollFreeze = 0;
+      this._updateBioParallax();
       return;
     }
 
@@ -520,9 +490,9 @@ class ChessCardsApp {
     const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
 
     const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
-    const textAlpha = smoothstep(0.66, 0.96, prog);
-    const stickyAlpha = smoothstep(0.90, 0.995, prog);
-    const ornamentAlpha = (1 - smoothstep(0.62, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.54, prog);
+    const textAlpha = smoothstep(0.68, 0.96, prog);
+    const parallaxAlpha = smoothstep(0.68, 0.98, prog);
+    const ornamentAlpha = (1 - smoothstep(0.66, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.50, prog);
     const sheenAlpha = Math.sin(v * Math.PI) * 0.9;
     const sheenPos = lerp(92, 8, v);
 
@@ -542,12 +512,13 @@ class ChessCardsApp {
     this.bioView.style.setProperty('--bio-ornament-alpha', ornamentAlpha.toFixed(3));
     this.bioView.style.setProperty('--bio-sheen-alpha', sheenAlpha.toFixed(3));
     this.bioView.style.setProperty('--bio-sheen-pos', `${sheenPos.toFixed(1)}%`);
-    this.bioView.style.setProperty('--bio-sticky-alpha', stickyAlpha.toFixed(3));
+    this.bioView.style.setProperty('--bio-parallax-alpha', parallaxAlpha.toFixed(3));
 
     const textLift = (1 - textAlpha) * 16;
     this.bioInner.style.width = `${winW}px`;
     this.bioInner.style.opacity = textAlpha.toFixed(3);
     this.bioInner.style.transform = `translate3d(-50%, ${(textLift - this._bioScrollFreeze).toFixed(2)}px, 0)`;
+    this._updateBioParallax();
   }
 
   setBioProgress(p) {
@@ -688,20 +659,18 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Buttons for card navigation & Biography return
+    // Desktop chevrons for card navigation
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
-    this.bioBackTop.addEventListener('click', () => this.openCard());
-    this.bioBackBottom.addEventListener('click', () => this.openCard());
 
-    this.bioPrev.addEventListener('click', () => {
-      this.step(-1);
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    this.bioNext.addEventListener('click', () => {
-      this.step(1);
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    // Passive scroll-linked parallax behind Biography text (zero idle rAF burn)
+    this.bioView.addEventListener(
+      'scroll',
+      () => {
+        this._scheduleBioParallax();
+      },
+      { passive: true }
+    );
 
     this.deckRail.addEventListener('click', (e) => {
       const pip = e.target.closest('[data-jump]');
@@ -1001,12 +970,14 @@ class ChessCardsApp {
 
       if (mode === 'swipe') {
         const off = this.swipe.offset;
+        const releaseVelOffset = (vx * 1000) / Math.max(180, this.cardW * 0.84);
         if (off < -0.18 || vx < -0.35) {
-          this.step(1);
+          this.step(1, releaseVelOffset);
         } else if (off > 0.18 || vx > 0.35) {
-          this.step(-1);
+          this.step(-1, releaseVelOffset);
         } else {
           this.swipe.targetOffset = 0;
+          this.swipe.velOffset = clamp(releaseVelOffset, -4.2, 4.2);
           this._wake();
         }
       } else if (mode === 'bio-open') {
@@ -1039,16 +1010,20 @@ class ChessCardsApp {
 
   _wake() {
     if (this._rafId === null) {
+      this._lastTickTime = performance.now();
       this._rafId = requestAnimationFrame(this._tick);
     }
   }
 
   _tick(now) {
     this._rafId = null;
+    const ts = now || performance.now();
+    const dt = clamp((ts - this._lastTickTime) / 1000, 0.001, 0.05);
+    this._lastTickTime = ts;
 
     // Advance Card <-> Biography 3D flip-and-expand animation
     if (this.bioAnim.active) {
-      const elapsed = Math.max(0, (now || performance.now()) - this.bioAnim.startTime);
+      const elapsed = Math.max(0, ts - this.bioAnim.startTime);
       const t = clamp(elapsed / this.bioAnim.duration, 0, 1);
       const eased = t * t * (3 - 2 * t);
       this.bioProgress = lerp(this.bioAnim.from, this.bioAnim.to, eased);
@@ -1059,29 +1034,36 @@ class ChessCardsApp {
       this._applyBioProgress(this.bioProgress);
     }
 
-    // Smooth critically damped tilt settle
-    const tiltEase = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 0.20 : 0.14;
+    // Smooth dt-normalized tilt settle back to static resting 3D poise
+    const tiltRate = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 14.0 : 9.5;
+    const tiltEase = 1 - Math.exp(-tiltRate * dt);
     this.tilt.x += (this.targetTilt.x - this.tilt.x) * tiltEase;
     this.tilt.y += (this.targetTilt.y - this.tilt.y) * tiltEase;
 
-    // Smooth touch halo fade
-    this.haloAlpha += (this.haloTargetAlpha - this.haloAlpha) * 0.22;
+    // Smooth dt-normalized touch halo fade
+    const haloEase = 1 - Math.exp(-15.0 * dt);
+    this.haloAlpha += (this.haloTargetAlpha - this.haloAlpha) * haloEase;
     if (Math.abs(this.haloTargetAlpha - this.haloAlpha) < 0.004) {
       this.haloAlpha = this.haloTargetAlpha;
     }
 
-    // Silky spring for curved cylinder transition (~420ms sculptural arc, matching ref.mp4 tempo)
+    // Analytical critically-damped spring (zeta = 1.0, zero overshoot, velvety deceleration)
     const isSwiping = this.gesture.active && this.gesture.mode === 'swipe';
     if (!isSwiping) {
-      const force = (this.swipe.targetOffset - this.swipe.offset) * 0.145;
-      this.swipe.velOffset = (this.swipe.velOffset + force) * 0.72;
-      this.swipe.offset += this.swipe.velOffset;
+      const x = this.swipe.offset - this.swipe.targetOffset;
+      const v = this.swipe.velOffset;
+      const exp = Math.exp(-SWIPE_SPRING_OMEGA * dt);
+      const newX = (x + (v + SWIPE_SPRING_OMEGA * x) * dt) * exp;
+      const newV = (v - SWIPE_SPRING_OMEGA * (v + SWIPE_SPRING_OMEGA * x) * dt) * exp;
+      this.swipe.offset = this.swipe.targetOffset + newX;
+      this.swipe.velOffset = newV;
     }
 
     const tiltDiff = Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y);
-    const offDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset);
+    const offPosDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset);
+    const offVelDiff = Math.abs(this.swipe.velOffset);
 
-    if (!isSwiping && offDiff < 0.0012) {
+    if (!isSwiping && offPosDiff < 0.0009 && offVelDiff < 0.006) {
       this.swipe.offset = this.swipe.targetOffset;
       this.swipe.velOffset = 0;
     }
@@ -1101,7 +1083,8 @@ class ChessCardsApp {
       this.bioAnim.active ||
       isSwiping ||
       Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y) >= 0.0008 ||
-      Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012 ||
+      Math.abs(this.swipe.targetOffset - this.swipe.offset) >= 0.0009 ||
+      Math.abs(this.swipe.velOffset) >= 0.006 ||
       Math.abs(this.haloTargetAlpha - this.haloAlpha) >= 0.004;
 
     if (needsMore) {

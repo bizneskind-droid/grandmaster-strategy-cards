@@ -11,14 +11,13 @@
 :root {
   --bg-ebony: #0a0807;
   --bg-ebony-mid: #14100d;
+  --bg-obsidian: #050404;
   --ivory: #f5ede0;
   --ivory-soft: rgba(242, 232, 217, 0.84);
   --stone: rgba(212, 198, 178, 0.58);
   --brass: #d6b26e;
   --brass-bright: #ebd29d;
   --brass-muted: #9e8255;
-  --brass-hairline: rgba(214, 178, 110, 0.22);
-  --brass-hairline-soft: rgba(214, 178, 110, 0.12);
   --card-w: min(352px, calc(100vw - 52px), calc((100svh - 190px) / 1.445));
   --card-h: calc(var(--card-w) * 1.445);
 }
@@ -39,6 +38,14 @@ html, body {
   font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+}
+
+.bio-piece-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 /* === SHARED TOP-RIGHT EDITORIAL CONTROLS === */
@@ -146,9 +153,7 @@ html, body {
 .sound-btn:focus-visible,
 .lang-opt:focus-visible,
 .nav-arrow:focus-visible,
-.rail-pip:focus-visible,
-.bio-back-btn:focus-visible,
-.bio-nav-btn:focus-visible {
+.rail-pip:focus-visible {
   outline: 1px solid var(--brass);
   outline-offset: 4px;
 }
@@ -228,6 +233,7 @@ html, body {
   width: calc(var(--card-w) * 0.9);
   height: calc(var(--card-h) * 0.9);
   border-radius: 28px;
+  transform: rotate(-2.3deg);
   box-shadow:
     0 34px 72px -12px rgba(0, 0, 0, 0.92),
     0 16px 32px -8px rgba(0, 0, 0, 0.78);
@@ -372,7 +378,7 @@ html, body {
   background: var(--brass);
 }
 
-/* === VIEW 2: BACK-OF-CARD EDITORIAL BIOGRAPHY SCREEN === */
+/* === VIEW 2: BACK-OF-CARD OBSIDIAN MONOGRAPH BIOGRAPHY === */
 .bio-view {
   position: fixed;
   z-index: 45;
@@ -386,11 +392,11 @@ html, body {
   transform-origin: center center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: radial-gradient(ellipse 84% 68% at 50% 26%, #16110d 0%, #0e0a08 48%, #0a0807 100%);
+  background: var(--bg-obsidian);
   box-shadow:
-    inset 0 0 0 1px rgba(214, 178, 110, calc(0.46 * var(--bio-border-alpha, 0))),
-    inset 0 1px 0 rgba(242, 218, 168, calc(0.32 * var(--bio-border-alpha, 0))),
-    0 34px 86px -14px rgba(0, 0, 0, calc(0.92 * var(--bio-border-alpha, 0)));
+    inset 0 0 0 1px rgba(214, 178, 110, calc(0.42 * var(--bio-border-alpha, 0))),
+    inset 0 1px 0 rgba(242, 218, 168, calc(0.28 * var(--bio-border-alpha, 0))),
+    0 34px 86px -14px rgba(0, 0, 0, calc(0.94 * var(--bio-border-alpha, 0)));
 }
 
 .bio-view.is-animating {
@@ -415,6 +421,18 @@ html, body {
   box-shadow: none;
 }
 
+.bio-view.is-settled::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(86px, calc(env(safe-area-inset-top) + 66px));
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(180deg, #050404 0%, #050404 48%, rgba(5, 4, 4, 0) 100%);
+}
+
 .bio-card-sheen {
   position: absolute;
   inset: 0;
@@ -424,18 +442,22 @@ html, body {
   background: linear-gradient(
     108deg,
     transparent calc(var(--bio-sheen-pos, 50%) - 28%),
-    rgba(235, 210, 157, 0.16) calc(var(--bio-sheen-pos, 50%) - 6%),
-    rgba(246, 228, 186, 0.24) var(--bio-sheen-pos, 50%),
-    rgba(214, 178, 110, 0.09) calc(var(--bio-sheen-pos, 50%) + 12%),
+    rgba(226, 206, 168, 0.12) calc(var(--bio-sheen-pos, 50%) - 6%),
+    rgba(242, 226, 194, 0.19) var(--bio-sheen-pos, 50%),
+    rgba(214, 178, 110, 0.07) calc(var(--bio-sheen-pos, 50%) + 12%),
     transparent calc(var(--bio-sheen-pos, 50%) + 32%)
   );
 }
 
+/* Engraved matte-obsidian card back with centered Staunton Pawn */
 .bio-card-ornament {
   position: absolute;
   inset: 14px;
   z-index: 2;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: max(6px, calc(var(--bio-radius, 26px) - 10px));
   border: 1px solid rgba(214, 178, 110, 0.22);
   opacity: var(--bio-ornament-alpha, 0);
@@ -446,18 +468,16 @@ html, body {
   position: absolute;
   inset: 7px;
   border-radius: max(4px, calc(var(--bio-radius, 26px) - 16px));
-  border: 1px solid rgba(214, 178, 110, 0.10);
+  border: 1px solid rgba(214, 178, 110, 0.09);
 }
 
-.bio-card-ornament::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgba(214, 178, 110, 0.28);
-  transform: translate(-50%, -50%) rotate(45deg);
+.bio-back-pawn {
+  position: relative;
+  z-index: 1;
+  width: 68px;
+  height: 95px;
+  color: rgba(222, 198, 152, 0.68);
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.72));
 }
 
 .bio-view.is-settled .bio-card-sheen,
@@ -465,6 +485,60 @@ html, body {
   display: none;
 }
 
+/* === SCROLL-PARALLAX CHESS PIECES LAYER === */
+.bio-parallax {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--bio-parallax-alpha, 0);
+}
+
+.bio-view.is-settled .bio-parallax {
+  opacity: 1;
+}
+
+.bio-piece {
+  position: absolute;
+  fill: rgba(218, 212, 204, 0.024);
+  stroke: #d4cec6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  will-change: transform;
+}
+
+.bio-piece.depth-far {
+  opacity: 0.045;
+  stroke-width: 1.05;
+  filter: blur(1.5px);
+}
+
+.bio-piece.depth-mid {
+  opacity: 0.072;
+  stroke-width: 1.15;
+}
+
+.bio-piece.depth-near {
+  opacity: 0.095;
+  stroke-width: 1.25;
+}
+
+/* Balanced flank distribution so central reading measure stays pure & unobstructed */
+.bp-1 { left: 15%; top: 14%; width: 64px; height: 90px; }
+.bp-2 { left: 81%; top: 48%; width: 76px; height: 112px; }
+.bp-3 { left: 19%; top: 76%; width: 70px; height: 100px; }
+
+.bp-4 { left: 83%; top: 12%; width: 114px; height: 165px; }
+.bp-5 { left: 7%;  top: 44%; width: 120px; height: 180px; }
+.bp-6 { left: 78%; top: 82%; width: 96px;  height: 134px; }
+
+.bp-7 { left: -2%; top: 20%; width: 174px; height: 270px; }
+.bp-8 { left: 88%; top: 60%; width: 166px; height: 245px; }
+.bp-9 { left: 2%;  top: 86%; width: 160px; height: 232px; }
+
+/* === PURE EDITORIAL MONOGRAPH TEXT === */
 .bio-inner {
   position: relative;
   z-index: 3;
@@ -478,10 +552,6 @@ html, body {
   will-change: transform, opacity;
 }
 
-.bio-view.is-animating .bio-sticky-bar {
-  opacity: var(--bio-sticky-alpha, 0);
-}
-
 .bio-view.is-settled .bio-inner {
   position: static;
   width: 100% !important;
@@ -489,256 +559,75 @@ html, body {
   transform: none !important;
 }
 
-.bio-sticky-bar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  width: 100%;
-  padding:
-    max(18px, env(safe-area-inset-top))
-    140px
-    14px
-    max(24px, env(safe-area-inset-left));
-  background: linear-gradient(180deg, rgba(11, 8, 7, 0.94) 55%, rgba(11, 8, 7, 0) 100%);
-  display: flex;
-  align-items: center;
-}
-
-.bio-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--brass);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.bio-back-btn:hover {
-  color: var(--ivory);
-  transform: translateY(-1px);
-}
-
-.bio-back-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
 .bio-container {
-  max-width: 720px;
+  max-width: 640px;
   margin: 0 auto;
-  padding: 14px 28px max(68px, env(safe-area-inset-bottom));
+  padding:
+    clamp(136px, 19vh, 196px)
+    28px
+    clamp(280px, 36vh, 380px);
 }
 
 .bio-hero {
-  margin-bottom: 28px;
+  margin-bottom: 44px;
 }
 
-.bio-title {
+.bio-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 22px;
+  margin-bottom: 18px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--brass);
-  margin-bottom: 10px;
+  color: rgba(182, 178, 172, 0.56);
+}
+
+.bio-years {
+  color: rgba(164, 160, 154, 0.44);
+  font-variant-numeric: tabular-nums;
 }
 
 .bio-name {
   margin: 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(36px, 6vw, 56px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.01em;
-  color: var(--ivory);
-}
-
-.bio-meta-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 34px;
-  border-top: 1px solid var(--brass-hairline);
-  border-bottom: 1px solid var(--brass-hairline);
-}
-
-.bio-meta-cell {
-  padding: 16px 16px 16px 0;
-  border-right: 1px solid var(--brass-hairline-soft);
-}
-
-.bio-meta-cell:not(:first-child) {
-  padding-left: 16px;
-}
-
-.bio-meta-cell:last-child {
-  border-right: 0;
-  padding-right: 0;
-}
-
-.bio-meta-cell dt {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
+  font-size: clamp(42px, 6.8vw, 66px);
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brass-muted);
-  margin-bottom: 6px;
-}
-
-.bio-meta-cell dd {
-  margin: 0;
-  font-family: 'Manrope', sans-serif;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--ivory);
-  font-variant-numeric: tabular-nums;
+  line-height: 1.03;
+  letter-spacing: -0.015em;
+  color: #f2efe9;
 }
 
 .bio-lead {
-  margin: 0 0 28px;
-  padding: 2px 0 2px 22px;
-  border-left: 2px solid var(--brass);
+  margin: 0 0 46px;
+  padding: 0;
+  border: 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
-  font-size: clamp(22px, 3.2vw, 27px);
+  font-size: clamp(23px, 3.1vw, 29px);
   font-weight: 500;
-  line-height: 1.44;
-  color: var(--ivory);
+  line-height: 1.48;
+  color: #e6e2da;
 }
 
 .bio-prose {
-  max-width: 62ch;
-  margin-bottom: 42px;
+  max-width: 56ch;
 }
 
 .bio-prose p {
-  margin: 0 0 18px;
+  margin: 0 0 28px;
   font-family: 'Manrope', sans-serif;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 400;
-  line-height: 1.8;
-  color: var(--ivory-soft);
+  line-height: 1.92;
+  color: rgba(226, 222, 215, 0.76);
 }
 
 .bio-prose p:last-child {
   margin-bottom: 0;
-}
-
-.bio-section {
-  margin-bottom: 44px;
-}
-
-.bio-section-heading {
-  margin: 0 0 16px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--brass);
-}
-
-.bio-milestones {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--brass-hairline);
-}
-
-.bio-milestone-row {
-  display: grid;
-  grid-template-columns: 74px 1fr;
-  gap: 18px;
-  align-items: baseline;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--brass-hairline-soft);
-}
-
-.bio-milestone-year {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--brass);
-  font-variant-numeric: tabular-nums;
-}
-
-.bio-milestone-text {
-  font-family: 'Manrope', sans-serif;
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: var(--ivory-soft);
-}
-
-.bio-footer {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
-  padding-top: 24px;
-  border-top: 1px solid var(--brass-hairline);
-}
-
-.bio-nav-btn {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  color: var(--ivory);
-  transition: color 0.2s ease;
-}
-
-.bio-nav-prev {
-  align-items: flex-start;
-  text-align: left;
-}
-
-.bio-nav-next {
-  align-items: flex-end;
-  text-align: right;
-}
-
-.bio-nav-dir {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--brass-muted);
-  transition: color 0.2s ease;
-}
-
-.bio-nav-name {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--ivory-soft);
-  transition: color 0.2s ease;
-}
-
-.bio-nav-btn:hover .bio-nav-dir {
-  color: var(--brass);
-}
-
-.bio-nav-btn:hover .bio-nav-name {
-  color: var(--ivory);
-}
-
-.bio-back-bottom {
-  justify-self: center;
 }
 
 /* === RESPONSIVE === */
@@ -761,57 +650,47 @@ html, body {
     width: 24px;
   }
 
-  .bio-sticky-bar {
-    padding: max(16px, env(safe-area-inset-top)) 124px 12px 18px;
-  }
-
   .bio-container {
-    padding: 10px 20px max(52px, env(safe-area-inset-bottom));
+    padding:
+      max(108px, calc(env(safe-area-inset-top) + 88px))
+      22px
+      max(260px, calc(env(safe-area-inset-bottom) + 220px));
   }
 
-  .bio-meta-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .bio-piece.depth-near {
+    opacity: 0.068;
   }
 
-  .bio-meta-cell {
-    padding: 14px 12px 14px 0;
+  .bio-piece.depth-mid {
+    opacity: 0.055;
   }
 
-  .bio-meta-cell:nth-child(2n) {
-    border-right: 0;
-    padding-left: 14px;
-    padding-right: 0;
-  }
-
-  .bio-meta-cell:nth-child(2n + 1) {
-    padding-left: 0;
-  }
-
-  .bio-meta-cell:nth-child(1),
-  .bio-meta-cell:nth-child(2) {
-    border-bottom: 1px solid var(--brass-hairline-soft);
+  .bio-hero {
+    margin-bottom: 34px;
   }
 
   .bio-lead {
-    font-size: 21px;
-    padding-left: 16px;
+    margin-bottom: 36px;
+    font-size: 22px;
   }
 
-  .bio-milestone-row {
-    grid-template-columns: 60px 1fr;
-    gap: 12px;
+  .bio-prose p {
+    font-size: 15.5px;
+    line-height: 1.88;
+    margin-bottom: 24px;
   }
 
-  .bio-footer {
-    grid-template-columns: 1fr 1fr;
-    gap: 18px 12px;
-  }
+  .bp-1 { left: 6%;  top: 12%; width: 48px; height: 68px; }
+  .bp-2 { left: 82%; top: 44%; width: 54px; height: 80px; }
+  .bp-3 { left: 10%; top: 74%; width: 52px; height: 74px; }
 
-  .bio-back-bottom {
-    grid-column: 1 / -1;
-    order: 3;
-    padding-top: 8px;
-  }
+  .bp-4 { left: 76%; top: 10%; width: 84px; height: 122px; }
+  .bp-5 { left: -6%; top: 42%; width: 90px; height: 135px; }
+  .bp-6 { left: 74%; top: 82%; width: 74px; height: 104px; }
+
+  .bp-7 { left: -12%; top: 18%; width: 126px; height: 196px; }
+  .bp-8 { left: 78%;  top: 60%; width: 120px; height: 178px; }
+  .bp-9 { left: -8%;  top: 86%; width: 118px; height: 172px; }
 }
 
 </style>
@@ -838,6 +717,59 @@ html, body {
       <span class="lang-underline" aria-hidden="true"></span>
     </div>
   </div>
+
+  <!-- Shared sculptural chess piece outlines for Biography parallax layer -->
+  <svg class="bio-piece-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="piece-pawn" viewBox="0 0 80 112">
+        <circle cx="40" cy="24" r="11.2" />
+        <path d="M27.5 39.2c3.8-2 21.2-2 25 0 1.4.8 1.2 3.2-.5 3.6-4.6 1-19.4 1-24 0-1.7-.4-1.9-2.8-.5-3.6z" />
+        <path d="M32.4 43.2c-.6 13-3.8 25.4-11.2 36.8h37.6c-7.4-11.4-10.6-23.8-11.2-36.8" />
+        <path d="M18.2 80h43.6c2.2 0 3.8 1.7 3.8 3.8v2.4c0 1.8-1.4 3.2-3.2 3.2H17.6c-1.8 0-3.2-1.4-3.2-3.2v-2.4c0-2.1 1.6-3.8 3.8-3.8z" />
+        <path d="M13.2 89.4h53.6c1.7 0 3 1.4 3 3.2v4.4H10.2v-4.4c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-king" viewBox="0 0 80 124">
+        <path d="M40 7v14M33.5 13.5h13" />
+        <path d="M24 31c0-6.2 7.2-10 16-10s16 3.8 16 10c0 6.8-3.8 13.4-7.4 18.8H31.4C27.8 44.4 24 37.8 24 31z" />
+        <path d="M26 50h28c1.8 0 3 1.3 3 3s-1.2 3-3 3H26c-1.8 0-3-1.3-3-3s1.2-3 3-3z" />
+        <path d="M31 56c-.8 12.6-3.6 24.4-10.2 34.5h38.4C52.6 80.4 49.8 68.6 49 56" />
+        <path d="M17.5 90.5h45c2.2 0 3.8 1.7 3.8 3.8v2.7c0 1.8-1.4 3.2-3.2 3.2H16.9c-1.8 0-3.2-1.4-3.2-3.2v-2.7c0-2.1 1.6-3.8 3.8-3.8z" />
+        <path d="M12.5 100.2h55c1.8 0 3 1.4 3 3.3v4.5H9.5v-4.5c0-1.9 1.2-3.3 3-3.3z" />
+      </symbol>
+      <symbol id="piece-queen" viewBox="0 0 80 120">
+        <circle cx="15" cy="24" r="3" />
+        <circle cx="27" cy="17.5" r="3.1" />
+        <circle cx="40" cy="14" r="3.4" />
+        <circle cx="53" cy="17.5" r="3.1" />
+        <circle cx="65" cy="24" r="3" />
+        <path d="M17.5 28.5l8.8 21.5h27.4l8.8-21.5-10.6 9.8-11.9-18.8-11.9 18.8-10.6-9.8z" />
+        <path d="M25.5 50h29c1.7 0 2.8 1.2 2.8 2.8s-1.1 2.8-2.8 2.8h-29c-1.7 0-2.8-1.2-2.8-2.8s1.1-2.8 2.8-2.8z" />
+        <path d="M30.8 55.8c-.7 12-3.6 22.8-9.8 32.7h38c-6.2-9.9-9.1-20.7-9.8-32.7" />
+        <path d="M17.5 88.5h45c2.1 0 3.7 1.6 3.7 3.7v2.5c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 97.8h55c1.7 0 3 1.4 3 3.2v4.5H9.5V101c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-rook" viewBox="0 0 80 114">
+        <path d="M19 16h9.5v9.5h6.5V16h10v9.5h6.5V16H61v17.5l-6.8 5.2v2.8H25.8v-2.8L19 33.5V16z" />
+        <path d="M26.5 41.5h27l4.8 40.5H21.7l4.8-40.5z" />
+        <path d="M17.5 82h45c2.1 0 3.7 1.6 3.7 3.7v2.6c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.6c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 91.4h55c1.7 0 3 1.4 3 3.2v4.4H9.5v-4.4c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-bishop" viewBox="0 0 80 118">
+        <circle cx="40" cy="14.5" r="4.2" />
+        <path d="M40 20.5c10 6.4 15.8 16.5 15.8 25.5 0 6.5-3.4 11.4-7.8 14.5H32c-4.4-3.1-7.8-8-7.8-14.5 0-9 5.8-19.1 15.8-25.5z" />
+        <path d="M35.5 41.5l11-11" />
+        <path d="M27.5 60.5h25c1.6 0 2.7 1.2 2.7 2.7s-1.1 2.7-2.7 2.7h-25c-1.6 0-2.7-1.2-2.7-2.7s1.1-2.7 2.7-2.7z" />
+        <path d="M31.5 66c-.8 8.8-3.8 15.8-9.5 21.8h36c-5.7-6-8.7-13-9.5-21.8" />
+        <path d="M17.8 87.8h44.4c2.1 0 3.6 1.6 3.6 3.6v2.5c0 1.7-1.4 3.1-3.1 3.1H17.3c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2 1.5-3.6 3.6-3.6z" />
+        <path d="M12.8 97h54.4c1.7 0 3 1.4 3 3.2v4.3H9.8v-4.3c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+      <symbol id="piece-knight" viewBox="0 0 80 116">
+        <path d="M56.5 85.5c1.6-17.8-2.4-33.5-11.2-45.8-3-4.2-7-7.4-11.6-9.2l3.8-10.2-11.2 5.4c-7.8 3.8-14 11.2-17.2 20.6L14 58.8l9.4 5.2 10.6-6.4c2.2-1.3 4.8-.6 5.6 1.1 1 2.2-.4 5.1-3.4 7.4-7.4 5.6-11.8 12.1-13.2 19.4h33.5z" />
+        <path d="M17.5 85.5h45c2.1 0 3.7 1.6 3.7 3.7v2.5c0 1.7-1.4 3.1-3.1 3.1H16.9c-1.7 0-3.1-1.4-3.1-3.1v-2.5c0-2.1 1.6-3.7 3.7-3.7z" />
+        <path d="M12.5 94.8h55c1.7 0 3 1.4 3 3.2v4.5H9.5V98c0-1.8 1.3-3.2 3-3.2z" />
+      </symbol>
+    </defs>
+  </svg>
 
   <!-- Card Stage + Flip-and-Expand Back-of-Card Biography Shell -->
   <div class="app-shell" id="app-shell" data-view="card">
@@ -875,74 +807,52 @@ html, body {
       </footer>
     </section>
 
-    <!-- View 2: Back-of-Card Editorial Biography Screen (flips & expands from active card) -->
+    <!-- View 2: Back-of-Card Obsidian Monograph Biography (flips & expands from active card) -->
     <section class="bio-view" id="bio-view" aria-label="Grandmaster biography" aria-hidden="true">
       <div class="bio-card-sheen" id="bio-card-sheen" aria-hidden="true"></div>
-      <div class="bio-card-ornament" id="bio-card-ornament" aria-hidden="true"></div>
+
+      <!-- Engraved reverse of the card (visible during 3D flip) with centered Staunton Pawn -->
+      <div class="bio-card-ornament" id="bio-card-ornament" aria-hidden="true">
+        <svg class="bio-back-pawn" viewBox="0 0 80 112" fill="none" aria-hidden="true">
+          <circle cx="40" cy="24" r="11.2" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M27.5 39.2c3.8-2 21.2-2 25 0 1.4.8 1.2 3.2-.5 3.6-4.6 1-19.4 1-24 0-1.7-.4-1.9-2.8-.5-3.6z" stroke="currentColor" stroke-width="1.2" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M32.4 43.2c-.6 13-3.8 25.4-11.2 36.8h37.6c-7.4-11.4-10.6-23.8-11.2-36.8" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.035)" />
+          <path d="M18.2 80h43.6c2.2 0 3.8 1.7 3.8 3.8v2.4c0 1.8-1.4 3.2-3.2 3.2H17.6c-1.8 0-3.2-1.4-3.2-3.2v-2.4c0-2.1 1.6-3.8 3.8-3.8z" stroke="currentColor" stroke-width="1.2" fill="rgba(214, 178, 110, 0.045)" />
+          <path d="M13.2 89.4h53.6c1.7 0 3 1.4 3 3.2v4.4H10.2v-4.4c0-1.8 1.3-3.2 3-3.2z" stroke="currentColor" stroke-width="1.25" fill="rgba(214, 178, 110, 0.055)" />
+          <line x1="28" y1="84.7" x2="52" y2="84.7" stroke="currentColor" stroke-width="0.8" opacity="0.42" />
+        </svg>
+      </div>
+
+      <!-- Multi-depth scroll-parallax drifting chess pieces behind biography text -->
+      <div class="bio-parallax" id="bio-parallax" aria-hidden="true">
+        <!-- Far plane -->
+        <svg class="bio-piece depth-far bp-1" data-speed="0.14" data-base-rot="-12" data-rot-speed="0.014" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
+        <svg class="bio-piece depth-far bp-2" data-speed="0.16" data-base-rot="15" data-rot-speed="-0.016" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
+        <svg class="bio-piece depth-far bp-3" data-speed="0.13" data-base-rot="9" data-rot-speed="0.012" viewBox="0 0 80 114"><use href="#piece-rook" /></svg>
+        <!-- Mid plane -->
+        <svg class="bio-piece depth-mid bp-4" data-speed="0.30" data-base-rot="-16" data-rot-speed="0.024" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
+        <svg class="bio-piece depth-mid bp-5" data-speed="0.32" data-base-rot="13" data-rot-speed="-0.022" viewBox="0 0 80 120"><use href="#piece-queen" /></svg>
+        <svg class="bio-piece depth-mid bp-6" data-speed="0.28" data-base-rot="-10" data-rot-speed="0.020" viewBox="0 0 80 112"><use href="#piece-pawn" /></svg>
+        <!-- Near plane -->
+        <svg class="bio-piece depth-near bp-7" data-speed="0.48" data-base-rot="-14" data-rot-speed="0.032" viewBox="0 0 80 124"><use href="#piece-king" /></svg>
+        <svg class="bio-piece depth-near bp-8" data-speed="0.52" data-base-rot="18" data-rot-speed="-0.034" viewBox="0 0 80 118"><use href="#piece-bishop" /></svg>
+        <svg class="bio-piece depth-near bp-9" data-speed="0.45" data-base-rot="11" data-rot-speed="-0.028" viewBox="0 0 80 116"><use href="#piece-knight" /></svg>
+      </div>
 
       <div class="bio-inner" id="bio-inner">
-        <div class="bio-sticky-bar">
-          <button class="bio-back-btn" id="bio-back-top" type="button">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-            </svg>
-            <span id="bio-back-top-label">Back to card</span>
-          </button>
-        </div>
-
-        <div class="bio-container">
+        <article class="bio-container">
           <header class="bio-hero">
-            <div class="bio-title" id="bio-title"></div>
+            <div class="bio-eyebrow">
+              <span class="bio-title" id="bio-title"></span>
+              <span class="bio-years" id="bio-years"></span>
+            </div>
             <h1 class="bio-name" id="bio-name"></h1>
           </header>
-
-          <dl class="bio-meta-strip" id="bio-meta-strip">
-            <div class="bio-meta-cell">
-              <dt id="bio-label-years">Years</dt>
-              <dd id="bio-meta-years"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-origin">Origin</dt>
-              <dd id="bio-meta-origin"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-elo">Peak Elo</dt>
-              <dd id="bio-meta-elo"></dd>
-            </div>
-            <div class="bio-meta-cell">
-              <dt id="bio-label-style">Playing style</dt>
-              <dd id="bio-meta-style"></dd>
-            </div>
-          </dl>
 
           <blockquote class="bio-lead" id="bio-lead"></blockquote>
 
           <div class="bio-prose" id="bio-paragraphs"></div>
-
-          <section class="bio-section" aria-labelledby="bio-milestones-heading">
-            <h2 class="bio-section-heading" id="bio-milestones-heading">Career milestones</h2>
-            <ol class="bio-milestones" id="bio-milestones"></ol>
-          </section>
-
-          <footer class="bio-footer">
-            <button class="bio-nav-btn bio-nav-prev" id="bio-prev" type="button">
-              <span class="bio-nav-dir" id="bio-prev-label">Previous dossier</span>
-              <span class="bio-nav-name" id="bio-prev-name"></span>
-            </button>
-
-            <button class="bio-back-btn bio-back-bottom" id="bio-back-bottom" type="button">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-              </svg>
-              <span id="bio-back-bottom-label">Back to card</span>
-            </button>
-
-            <button class="bio-nav-btn bio-nav-next" id="bio-next" type="button">
-              <span class="bio-nav-dir" id="bio-next-label">Next dossier</span>
-              <span class="bio-nav-name" id="bio-next-name"></span>
-            </button>
-          </footer>
-        </div>
+        </article>
       </div>
     </section>
 
@@ -1789,9 +1699,9 @@ const GRANDMASTERS = [
 /**
  * Real-time WebGL 3D Curved Cylinder Deck Renderer (Ebony & Brass).
  * - Renders all visible grandmaster cards onto a single hardware-accelerated WebGL canvas
- * - Dead-flat with tactile 3D pointer/touch tilt at rest (zero idle drift)
- * - Sculptural 3D cylindrical bend during horizontal swipes (top & bottom edges physically arc
- *   around a vertical cylinder with depth-of-field blur, subtle chromatic fringe & rim fade)
+ * - Motionless refined static 3D resting poise (matching ref.mp4) with tactile 3D pointer/touch tilt
+ * - C1-continuous cylindrical unroll during horizontal swipes (flatHalf = W * 0.50 -> zero snap/pop)
+ *   with depth-of-field blur, subtle chromatic fringe & rim fade
  * - Live procedural micro-etched antique-brass guilloché shader + crisp 2x portrait/typography
  *   composite + live animated Caveat handwriting layer + interactive touch halo ring
  * - Includes lightweight Canvas 2D fallback if WebGL is unavailable
@@ -1826,6 +1736,24 @@ uniform float u_flipScale; // subtle physical lift during flip (1.0..1.055)
 
 varying vec2 v_uv;
 varying float v_theta;     // local cylinder wrap angle (rad)
+varying float v_poise;     // resting 3D poise weight (0..1)
+
+vec3 cylMap(float xFlat, float y, float flatHalf, float cylR, out float outTheta) {
+  float absX = abs(xFlat);
+  float sgn = xFlat < 0.0 ? -1.0 : 1.0;
+  float excess = max(0.0, absX - flatHalf);
+  float rawTheta = excess / max(cylR, 1.0);
+  float clampedTheta = min(rawTheta, 1.50);
+  outTheta = sgn * rawTheta;
+  if (excess <= 0.0) {
+    return vec3(xFlat, y, 0.0);
+  }
+  return vec3(
+    sgn * (flatHalf + cylR * sin(clampedTheta)),
+    y,
+    cylR * (cos(clampedTheta) - 1.0)
+  );
+}
 
 void main() {
   v_uv = a_uv;
@@ -1833,51 +1761,56 @@ void main() {
   float W = u_cardSize.x;
   float H = u_cardSize.y;
 
-  // Center card is dead-flat at rest; as swipe begins, smoothly arcs onto wide convex cylinder
-  float swipeAmt = u_isCenter > 0.5
-    ? smoothstep(0.0, 0.22, abs(u_offset))
-    : 1.0;
-
   // Local card coordinates (origin at card center, Y up)
   float lx = (a_uv.x - 0.5) * W;
   float ly = (0.5 - a_uv.y) * H;
 
-  // Flat interactive 3D tilt (active card only, fades out as swipe or flip engages)
-  float flipAmt = smoothstep(0.0, 0.06, abs(u_flipY));
-  float tiltStrength = u_isCenter * (1.0 - swipeAmt) * (1.0 - flipAmt);
-  float rotY = u_tilt.x * 0.245 * tiltStrength;
-  float rotX = -u_tilt.y * 0.195 * tiltStrength;
-
-  float cy = cos(rotY);
-  float sy = sin(rotY);
-  float cx = cos(rotX);
-  float sx = sin(rotX);
-
-  // Apply X tilt then Y tilt
-  float ty1 = ly * cx;
-  float tz1 = ly * sx;
-  vec3 pFlat = vec3(
-    lx * cy + tz1 * sy,
-    ty1,
-    -lx * sy + tz1 * cy
-  );
-
-  // Wide, gentle sculptural convex cylinder (matches ref.mp4 rounded arc with crisp outer rounded corners)
+  // C1-continuous wide cylinder with flatHalf = exact half-width of the card:
+  // At u_pos = 0 every vertex lies inside |xFlat| <= flatHalf (100% flat automatically),
+  // and incoming cards unroll pixel by pixel off the cylinder down to the last millimeter.
   float spacing = W * 1.24;
-  float cylR = W * 1.06;
+  float flatHalf = W * 0.50;
+  float cylR = W * 0.78;
 
-  float xFlat = u_pos * spacing + lx;
-  float sgn = xFlat < 0.0 ? -1.0 : 1.0;
-  float rawTheta = abs(xFlat) / max(cylR, 1.0);
-  float clampedTheta = min(rawTheta, 1.50);
+  float centerXFlat = u_pos * spacing;
+  float xFlat = centerXFlat + lx;
 
-  float cylX = sgn * cylR * sin(clampedTheta);
-  float cylZ = cylR * (cos(clampedTheta) - 1.0);
-  vec3 pCyl = vec3(cylX, ly, cylZ);
+  float vTheta;
+  vec3 p = cylMap(xFlat, ly, flatHalf, cylR, vTheta);
+  float cTheta;
+  vec3 pCenter = cylMap(centerXFlat, 0.0, flatHalf, cylR, cTheta);
 
-  // Seamless blend between flat card at rest and wide curved cylinder during swipe
-  vec3 p = mix(pFlat, pCyl, swipeAmt);
-  v_theta = sgn * rawTheta * swipeAmt;
+  // Smoothly engage static 3D resting poise (matching ref.mp4) and interactive tilt around card center
+  float flipAmt = u_isCenter > 0.5 ? smoothstep(0.0, 0.18, abs(u_flipY)) : 0.0;
+  float poiseAmt = (1.0 - smoothstep(0.0, 0.65, abs(u_pos))) * (1.0 - flipAmt);
+  float tiltStrength = u_isCenter * (1.0 - smoothstep(0.0, 0.35, abs(u_pos))) * (1.0 - flipAmt);
+
+  // Refined static resting poise matching ref.mp4 (00:00.750-00:00.917, 00:07.750-00:08.000):
+  // subtle counterclockwise roll (+2.3 deg Y-up), gentle 3D yaw (-6 deg) and pitch (+3.5 deg)
+  float rotZ = 0.040 * poiseAmt;
+  float rotY = -0.105 * poiseAmt + u_tilt.x * 0.245 * tiltStrength;
+  float rotX = 0.061 * poiseAmt - u_tilt.y * 0.195 * tiltStrength;
+
+  if (abs(rotZ) > 0.0001 || abs(rotY) > 0.0001 || abs(rotX) > 0.0001) {
+    vec3 lp = p - pCenter;
+
+    float cz = cos(rotZ);
+    float sz = sin(rotZ);
+    vec3 pz = vec3(lp.x * cz - lp.y * sz, lp.x * sz + lp.y * cz, lp.z);
+
+    float cx = cos(rotX);
+    float sx = sin(rotX);
+    vec3 px = vec3(pz.x, pz.y * cx - pz.z * sx, pz.y * sx + pz.z * cx);
+
+    float cy = cos(rotY);
+    float sy = sin(rotY);
+    vec3 py = vec3(px.x * cy + px.z * sy, px.y, -px.x * sy + px.z * cy);
+
+    p = pCenter + py;
+  }
+
+  v_theta = vTheta;
+  v_poise = poiseAmt;
 
   // 3D front-face flip rotation (0 -> +PI/2) with subtle physical lift for Biography transition
   if (u_isCenter > 0.5 && abs(u_flipY) > 0.0001) {
@@ -1894,7 +1827,7 @@ void main() {
   // Perspective camera: sculpted arc during swipe, matching CSS perspective during 3D card flip
   float swipeCamZ = W * 2.05;
   float flipCamZ = max(960.0, W * 3.10);
-  float camZ = mix(swipeCamZ, flipCamZ, u_isCenter > 0.5 ? flipAmt : 0.0);
+  float camZ = mix(swipeCamZ, flipCamZ, flipAmt);
   float persp = camZ / max(camZ - p.z, 1.0);
 
   vec2 screenPx = p.xy * persp;
@@ -1908,6 +1841,7 @@ precision highp float;
 
 varying vec2 v_uv;      // (0,0) top-left, (1,1) bottom-right
 varying float v_theta;  // local bend angle in radians
+varying float v_poise;  // resting 3D poise weight (0..1)
 
 uniform sampler2D u_cardTex;
 uniform sampler2D u_hwTex;
@@ -1985,8 +1919,8 @@ void main() {
   float aspect = u_cardSize.x / max(u_cardSize.y, 1.0);
   vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 
-  // Effective tilt combines interactive pointer/touch tilt + cylinder curvature + 3D flip brass sheen sweep!
-  vec2 effTilt = u_tilt + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
+  // Effective tilt combines interactive pointer/touch tilt + resting poise light catch + cylinder + flip sweep
+  vec2 effTilt = u_tilt + vec2(0.11, -0.06) * v_poise + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
   float tiltMag = min(1.35, length(effTilt));
 
   // Layer 1: Matte ebony base + micro-etched antique brass guilloché waves
@@ -2475,11 +2409,12 @@ class CurvedDeckRenderer {
       gl.uniform1i(u.hwTex, 1);
 
       // Draw back-to-front (outer curved cards first, center active card last)
-      // At rest (|offset| < 0.006) or while flipping into Biography, skip side cards completely
+      // At rest (|offset| <= 0.004) or while flipping into Biography, skip side cards completely
       const absOff = Math.abs(offset);
+      const rawSide = Math.max(0, Math.min(1, (absOff - 0.004) / 0.14));
       const sideAlpha = Math.abs(flipY) > 0.001
         ? 0
-        : Math.max(0, Math.min(1, (absOff - 0.006) / 0.10));
+        : rawSide * rawSide * (3 - 2 * rawSide);
       const ordered = slots
         .map((s) => ({ s, pos: s.rel + offset }))
         .filter((item) => {
@@ -2991,11 +2926,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const BIO_HANDOFF = 0.46;
 const BIO_FLIP_LIFT = 1.055;
 const BIO_ANIM_MS = 760;
-
-const BIO_META_LABELS = {
-  en: { years: 'Years', origin: 'Origin' },
-  ru: { years: 'Годы', origin: 'Откуда' },
-};
+const SWIPE_SPRING_OMEGA = 10.6;
 
 class ChessCardsApp {
   constructor() {
@@ -3004,6 +2935,8 @@ class ChessCardsApp {
     this.view = 'card'; // 'card' | 'bio'
     this.audio = new TactileAudio();
     this._rafId = null;
+    this._parallaxRafId = null;
+    this._lastTickTime = performance.now();
     this._tick = this._tick.bind(this);
     this._transitionLockUntil = 0;
 
@@ -3073,35 +3006,23 @@ class ChessCardsApp {
     this.navPrev = document.getElementById('nav-prev');
     this.navNext = document.getElementById('nav-next');
 
-    // Back-of-Card Biography DOM (no photo, no signature game)
+    // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
     this.bioView = document.getElementById('bio-view');
     this.bioInner = document.getElementById('bio-inner');
     this.bioCardSheen = document.getElementById('bio-card-sheen');
     this.bioCardOrnament = document.getElementById('bio-card-ornament');
-    this.bioBackTop = document.getElementById('bio-back-top');
-    this.bioBackTopLabel = document.getElementById('bio-back-top-label');
-    this.bioBackBottom = document.getElementById('bio-back-bottom');
-    this.bioBackBottomLabel = document.getElementById('bio-back-bottom-label');
+    this.bioParallax = document.getElementById('bio-parallax');
+    this._parallaxItems = Array.from(this.bioParallax.querySelectorAll('.bio-piece')).map((el) => ({
+      el,
+      speed: Number(el.dataset.speed) || 0.2,
+      baseRot: Number(el.dataset.baseRot) || 0,
+      rotSpeed: Number(el.dataset.rotSpeed) || 0,
+    }));
     this.bioTitle = document.getElementById('bio-title');
+    this.bioYears = document.getElementById('bio-years');
     this.bioName = document.getElementById('bio-name');
-    this.bioLabelYears = document.getElementById('bio-label-years');
-    this.bioLabelOrigin = document.getElementById('bio-label-origin');
-    this.bioLabelElo = document.getElementById('bio-label-elo');
-    this.bioLabelStyle = document.getElementById('bio-label-style');
-    this.bioMetaYears = document.getElementById('bio-meta-years');
-    this.bioMetaOrigin = document.getElementById('bio-meta-origin');
-    this.bioMetaElo = document.getElementById('bio-meta-elo');
-    this.bioMetaStyle = document.getElementById('bio-meta-style');
     this.bioLead = document.getElementById('bio-lead');
     this.bioParagraphs = document.getElementById('bio-paragraphs');
-    this.bioMilestonesHeading = document.getElementById('bio-milestones-heading');
-    this.bioMilestones = document.getElementById('bio-milestones');
-    this.bioPrev = document.getElementById('bio-prev');
-    this.bioPrevLabel = document.getElementById('bio-prev-label');
-    this.bioPrevName = document.getElementById('bio-prev-name');
-    this.bioNext = document.getElementById('bio-next');
-    this.bioNextLabel = document.getElementById('bio-next-label');
-    this.bioNextName = document.getElementById('bio-next-name');
 
     // Unified WebGL Curved Cylinder Renderer
     this.renderer = new CurvedDeckRenderer(this.deckCanvas, FOIL_GLYPHS);
@@ -3285,22 +3206,10 @@ class ChessCardsApp {
     const gm = GRANDMASTERS[this.index];
     const loc = gm[this.lang];
     const bio = loc.bio;
-    const ui = UI_COPY[this.lang];
-    const labels = BIO_META_LABELS[this.lang];
 
     this.bioTitle.textContent = bio.title;
+    this.bioYears.textContent = bio.years;
     this.bioName.textContent = loc.name;
-
-    this.bioLabelYears.textContent = labels.years;
-    this.bioLabelOrigin.textContent = labels.origin;
-    this.bioLabelElo.textContent = ui[gm.eloType];
-    this.bioLabelStyle.textContent = ui.playingStyle;
-
-    this.bioMetaYears.textContent = bio.years;
-    this.bioMetaOrigin.textContent = loc.city;
-    this.bioMetaElo.textContent = gm.elo;
-    this.bioMetaStyle.textContent = bio.archetype;
-
     this.bioLead.textContent = bio.lead;
 
     this.bioParagraphs.innerHTML = '';
@@ -3309,28 +3218,25 @@ class ChessCardsApp {
       p.textContent = text;
       this.bioParagraphs.appendChild(p);
     });
+  }
 
-    this.bioMilestonesHeading.textContent = ui.milestonesHeading;
-    this.bioMilestones.innerHTML = '';
-    bio.milestones.forEach((m) => {
-      const li = document.createElement('li');
-      li.className = 'bio-milestone-row';
-      const yr = document.createElement('span');
-      yr.className = 'bio-milestone-year';
-      yr.textContent = m.year;
-      const desc = document.createElement('span');
-      desc.className = 'bio-milestone-text';
-      desc.textContent = m.text;
-      li.append(yr, desc);
-      this.bioMilestones.appendChild(li);
+  _updateBioParallax() {
+    const scrollY = this.bioView.scrollTop || 0;
+    const entryOffset = (1 - smoothstep(0.68, 1.0, this.bioProgress)) * 36;
+    for (let i = 0; i < this._parallaxItems.length; i++) {
+      const item = this._parallaxItems[i];
+      const y = -scrollY * item.speed + entryOffset * item.speed;
+      const rot = item.baseRot + scrollY * item.rotSpeed;
+      item.el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+    }
+  }
+
+  _scheduleBioParallax() {
+    if (this._parallaxRafId !== null) return;
+    this._parallaxRafId = requestAnimationFrame(() => {
+      this._parallaxRafId = null;
+      this._updateBioParallax();
     });
-
-    const prevGm = GRANDMASTERS[mod(this.index - 1, N)][this.lang];
-    const nextGm = GRANDMASTERS[mod(this.index + 1, N)][this.lang];
-    this.bioPrevLabel.textContent = ui.prevBio;
-    this.bioPrevName.textContent = prevGm.name;
-    this.bioNextLabel.textContent = ui.nextBio;
-    this.bioNextName.textContent = nextGm.name;
   }
 
   _buildRail() {
@@ -3353,8 +3259,6 @@ class ChessCardsApp {
     this.navPrev.setAttribute('aria-label', ui.prevAria);
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
-    this.bioBackTopLabel.textContent = ui.backToCard;
-    this.bioBackBottomLabel.textContent = ui.backToCard;
 
     const pips = this.deckRail.querySelectorAll('.rail-pip');
     pips.forEach((pip, i) => pip.setAttribute('aria-label', GRANDMASTERS[i][this.lang].name));
@@ -3373,7 +3277,7 @@ class ChessCardsApp {
     this._wake();
   }
 
-  step(delta) {
+  step(delta, releaseVelOffset = 0) {
     if (!delta) return;
     this.audio.unlock();
     this.audio.playCardSwipe(delta > 0 ? 1 : -1);
@@ -3384,7 +3288,7 @@ class ChessCardsApp {
       ? Math.min(1.02, this.swipe.offset + 1)
       : Math.max(-1.02, this.swipe.offset - 1);
     this.swipe.targetOffset = 0;
-    this.swipe.velOffset = 0;
+    this.swipe.velOffset = clamp(releaseVelOffset, -4.8, 4.8);
     this.targetTilt.x = 0;
     this.targetTilt.y = 0;
     this.haloTargetAlpha = 0;
@@ -3461,6 +3365,7 @@ class ChessCardsApp {
       this.bioView.style.cssText = '';
       this.bioInner.style.cssText = '';
       this._bioScrollFreeze = 0;
+      this._updateBioParallax();
       return;
     }
 
@@ -3496,9 +3401,9 @@ class ChessCardsApp {
     const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
 
     const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
-    const textAlpha = smoothstep(0.66, 0.96, prog);
-    const stickyAlpha = smoothstep(0.90, 0.995, prog);
-    const ornamentAlpha = (1 - smoothstep(0.62, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.54, prog);
+    const textAlpha = smoothstep(0.68, 0.96, prog);
+    const parallaxAlpha = smoothstep(0.68, 0.98, prog);
+    const ornamentAlpha = (1 - smoothstep(0.66, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.50, prog);
     const sheenAlpha = Math.sin(v * Math.PI) * 0.9;
     const sheenPos = lerp(92, 8, v);
 
@@ -3518,12 +3423,13 @@ class ChessCardsApp {
     this.bioView.style.setProperty('--bio-ornament-alpha', ornamentAlpha.toFixed(3));
     this.bioView.style.setProperty('--bio-sheen-alpha', sheenAlpha.toFixed(3));
     this.bioView.style.setProperty('--bio-sheen-pos', `${sheenPos.toFixed(1)}%`);
-    this.bioView.style.setProperty('--bio-sticky-alpha', stickyAlpha.toFixed(3));
+    this.bioView.style.setProperty('--bio-parallax-alpha', parallaxAlpha.toFixed(3));
 
     const textLift = (1 - textAlpha) * 16;
     this.bioInner.style.width = `${winW}px`;
     this.bioInner.style.opacity = textAlpha.toFixed(3);
     this.bioInner.style.transform = `translate3d(-50%, ${(textLift - this._bioScrollFreeze).toFixed(2)}px, 0)`;
+    this._updateBioParallax();
   }
 
   setBioProgress(p) {
@@ -3664,20 +3570,18 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Buttons for card navigation & Biography return
+    // Desktop chevrons for card navigation
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
-    this.bioBackTop.addEventListener('click', () => this.openCard());
-    this.bioBackBottom.addEventListener('click', () => this.openCard());
 
-    this.bioPrev.addEventListener('click', () => {
-      this.step(-1);
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    this.bioNext.addEventListener('click', () => {
-      this.step(1);
-      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    // Passive scroll-linked parallax behind Biography text (zero idle rAF burn)
+    this.bioView.addEventListener(
+      'scroll',
+      () => {
+        this._scheduleBioParallax();
+      },
+      { passive: true }
+    );
 
     this.deckRail.addEventListener('click', (e) => {
       const pip = e.target.closest('[data-jump]');
@@ -3977,12 +3881,14 @@ class ChessCardsApp {
 
       if (mode === 'swipe') {
         const off = this.swipe.offset;
+        const releaseVelOffset = (vx * 1000) / Math.max(180, this.cardW * 0.84);
         if (off < -0.18 || vx < -0.35) {
-          this.step(1);
+          this.step(1, releaseVelOffset);
         } else if (off > 0.18 || vx > 0.35) {
-          this.step(-1);
+          this.step(-1, releaseVelOffset);
         } else {
           this.swipe.targetOffset = 0;
+          this.swipe.velOffset = clamp(releaseVelOffset, -4.2, 4.2);
           this._wake();
         }
       } else if (mode === 'bio-open') {
@@ -4015,16 +3921,20 @@ class ChessCardsApp {
 
   _wake() {
     if (this._rafId === null) {
+      this._lastTickTime = performance.now();
       this._rafId = requestAnimationFrame(this._tick);
     }
   }
 
   _tick(now) {
     this._rafId = null;
+    const ts = now || performance.now();
+    const dt = clamp((ts - this._lastTickTime) / 1000, 0.001, 0.05);
+    this._lastTickTime = ts;
 
     // Advance Card <-> Biography 3D flip-and-expand animation
     if (this.bioAnim.active) {
-      const elapsed = Math.max(0, (now || performance.now()) - this.bioAnim.startTime);
+      const elapsed = Math.max(0, ts - this.bioAnim.startTime);
       const t = clamp(elapsed / this.bioAnim.duration, 0, 1);
       const eased = t * t * (3 - 2 * t);
       this.bioProgress = lerp(this.bioAnim.from, this.bioAnim.to, eased);
@@ -4035,29 +3945,36 @@ class ChessCardsApp {
       this._applyBioProgress(this.bioProgress);
     }
 
-    // Smooth critically damped tilt settle
-    const tiltEase = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 0.20 : 0.14;
+    // Smooth dt-normalized tilt settle back to static resting 3D poise
+    const tiltRate = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 14.0 : 9.5;
+    const tiltEase = 1 - Math.exp(-tiltRate * dt);
     this.tilt.x += (this.targetTilt.x - this.tilt.x) * tiltEase;
     this.tilt.y += (this.targetTilt.y - this.tilt.y) * tiltEase;
 
-    // Smooth touch halo fade
-    this.haloAlpha += (this.haloTargetAlpha - this.haloAlpha) * 0.22;
+    // Smooth dt-normalized touch halo fade
+    const haloEase = 1 - Math.exp(-15.0 * dt);
+    this.haloAlpha += (this.haloTargetAlpha - this.haloAlpha) * haloEase;
     if (Math.abs(this.haloTargetAlpha - this.haloAlpha) < 0.004) {
       this.haloAlpha = this.haloTargetAlpha;
     }
 
-    // Silky spring for curved cylinder transition (~420ms sculptural arc, matching ref.mp4 tempo)
+    // Analytical critically-damped spring (zeta = 1.0, zero overshoot, velvety deceleration)
     const isSwiping = this.gesture.active && this.gesture.mode === 'swipe';
     if (!isSwiping) {
-      const force = (this.swipe.targetOffset - this.swipe.offset) * 0.145;
-      this.swipe.velOffset = (this.swipe.velOffset + force) * 0.72;
-      this.swipe.offset += this.swipe.velOffset;
+      const x = this.swipe.offset - this.swipe.targetOffset;
+      const v = this.swipe.velOffset;
+      const exp = Math.exp(-SWIPE_SPRING_OMEGA * dt);
+      const newX = (x + (v + SWIPE_SPRING_OMEGA * x) * dt) * exp;
+      const newV = (v - SWIPE_SPRING_OMEGA * (v + SWIPE_SPRING_OMEGA * x) * dt) * exp;
+      this.swipe.offset = this.swipe.targetOffset + newX;
+      this.swipe.velOffset = newV;
     }
 
     const tiltDiff = Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y);
-    const offDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset);
+    const offPosDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset);
+    const offVelDiff = Math.abs(this.swipe.velOffset);
 
-    if (!isSwiping && offDiff < 0.0012) {
+    if (!isSwiping && offPosDiff < 0.0009 && offVelDiff < 0.006) {
       this.swipe.offset = this.swipe.targetOffset;
       this.swipe.velOffset = 0;
     }
@@ -4077,7 +3994,8 @@ class ChessCardsApp {
       this.bioAnim.active ||
       isSwiping ||
       Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y) >= 0.0008 ||
-      Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012 ||
+      Math.abs(this.swipe.targetOffset - this.swipe.offset) >= 0.0009 ||
+      Math.abs(this.swipe.velOffset) >= 0.006 ||
       Math.abs(this.haloTargetAlpha - this.haloAlpha) >= 0.004;
 
     if (needsMore) {
