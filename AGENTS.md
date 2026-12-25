@@ -1,18 +1,19 @@
-# Grandmaster Strategy Cards
+# Grandmaster Strategy Cards — Ebony & Brass
 
-Interactive dark anodized-metal strategy cards for the Top 10 chess grandmasters (EN/RU), inspired by `recent.design/i/6dp2tic-investor-strategy-cards`.
+Interactive matte-ebony and antique-brass strategy cards for the Top 10 chess grandmasters (EN/RU) with circular arc swipe transitions, motionless rest state, and a scroll-down editorial Biography Dossier.
 
 ## Structure
-- `index.html`, `styles.css` — Main stage, anodized metallic card frame, bevel specular border, top-right EN/RU switcher, SVG RGB swipe dispersion filters.
-- `src/data.js` — Top 10 grandmasters dataset (Carlsen, Kasparov, Fischer, Tal, Karpov, Capablanca, Alekhine, Anand, Nakamura, Polgár) with EN/RU metadata and 25 custom SVG foil emblems.
-- `src/foil-shader.js` — Real-time WebGL micro-etched metallic wave foil shader with 3D-tilt specular iridescence (plus Canvas 2D fallback).
-- `src/handwriting.js` — Organic calligraphic handwriting reveal canvas supporting Latin and Cyrillic (`Caveat`).
-- `src/audio.js` — Synthesized WebAudio metallic swipe and detent foley.
-- `src/app.js` — 3-slot recycled 3D swipe carousel, tilt spring physics, RGB swipe aberration, keyboard/wheel/touch/gyro controls, EN/RU persistence.
-- `scripts/engrave_portraits.py` — Procedural intaglio cross-hatch laser-engraving pipeline for transparent portraits (`assets/portraits/*.webp`).
+- `index.html`, `styles.css` — Ebony & Brass card stage (`Cormorant Garamond`, `JetBrains Mono`, `Caveat`, `Manrope`), editorial top-right `EN / RU` switcher and borderless sound toggle, circular-arc 3D card deck, and full Biography Dossier monograph view.
+- `src/data.js` — Top 10 grandmasters dataset (Carlsen, Kasparov, Fischer, Tal, Karpov, Capablanca, Alekhine, Anand, Nakamura, Polgár) with EN/RU card fields, full EN/RU biographies (`years`, `title`, `archetype`, `lead`, `paragraphs`, `milestones`, `signatureGame`), warm `brassTone` tuning, and 25 custom SVG brass emblems.
+- `src/foil-shader.js` — Real-time WebGL micro-etched antique-brass guilloché shader reacting strictly to interactive 3D tilt (zero idle drift; includes Canvas 2D fallback).
+- `src/handwriting.js` — Organic calligraphic handwriting reveal canvas supporting Latin and Cyrillic (`Caveat`) with auto-fit sizing and safe descender padding.
+- `src/audio.js` — Synthesized WebAudio foley voiced for Ebony & Brass (Staunton ebony piece tap, chess-clock lever detent, monograph page turn).
+- `src/app.js` — 3-slot recycled circular-arc 3D swipe carousel, zero-idle-motion rAF scheduler (`_wake()`), vertical transition to/from Biography Dossier (wheel, touch swipe, `ArrowDown`/`Escape`, button), keyboard/touch/gyro controls, EN/RU persistence.
+- `scripts/engrave_portraits.py` — Procedural warm silver-sepia intaglio engraving pipeline (`--crop` + MediaPipe masks -> `assets/portraits/*.webp`).
 - `scripts/build-standalone.mjs` — Single-file offline builder outputting `dist/grandmaster-cards-standalone.html`.
 
-## Verification
+## Deployment & Verification
 - Syntax: `node --check src/*.js`
 - Build standalone: `node scripts/build-standalone.mjs`
-- Serve locally: `python3 -m http.server 8080` or open `dist/grandmaster-cards-standalone.html` directly via `file://`.
+- Live host: `https://neophytes.dev/chess/` (`/var/www/neophytes/chess/`)
+- Mirror: `https://bizneskind-droid.github.io/grandmaster-strategy-cards/`
