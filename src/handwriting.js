@@ -2,13 +2,14 @@
  * Organic handwriting reveal engine supporting both Latin and Cyrillic scripts.
  * Warm ivory ink (#f3ebe0) with Caveat lettering, +2.6px space kerning cushion,
  * exact per-glyph fit so quotes never clip on narrow viewports, and calligraphic
- * diagonal nib-sweep animation.
+ * diagonal nib-sweep animation. Supports offscreen canvases for WebGL compositing.
  */
 
 export class HandwritingReveal {
-  constructor(canvas) {
+  constructor(canvas, { onFrame = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.onFrame = onFrame;
     this.text = '';
     this.rafId = null;
     this.startTime = 0;
@@ -16,7 +17,37 @@ export class HandwritingReveal {
     this.totalDuration = 0;
     this.done = false;
     this.fontSize = 26;
+    this.cssW = 280;
+    this.cssH = 48;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.version = 0;
+  }
+
+  resize(cssW, cssH) {
+    const w = Math.max(160, Math.round(cssW || this.cssW || 280));
+    const h = Math.max(44, Math.round(cssH || this.cssH || 48));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    this.cssW = w;
+    this.cssH = h;
+    this.dpr = dpr;
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
+  }
+
+  clear() {
+    this.stop();
+    this.text = '';
+    this.done = true;
+    this.ctx.save();
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.restore();
+    this.version += 1;
+    if (this.onFrame) this.onFrame();
   }
 
   setText(text, { instant = false } = {}) {
@@ -28,7 +59,7 @@ export class HandwritingReveal {
       this._drawFrame(this.totalDuration + 100);
       return;
     }
-    this.startTime = performance.now() + 140;
+    this.startTime = performance.now() + 120;
     const tick = (now) => {
       const elapsed = now - this.startTime;
       this._drawFrame(elapsed);
@@ -60,20 +91,15 @@ export class HandwritingReveal {
   }
 
   _layout() {
-    const rect = this.canvas.getBoundingClientRect();
-    const cssW = Math.max(160, Math.round(rect.width || 280));
-    const cssH = Math.max(44, Math.round(rect.height || 48));
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(cssW * this.dpr);
-    this.canvas.height = Math.round(cssH * this.dpr);
-    this.cssW = cssW;
-    this.cssH = cssH;
+    const rect = this.canvas.isConnected ? this.canvas.getBoundingClientRect() : null;
+    const cssW = rect && rect.width > 10 ? Math.round(rect.width) : this.cssW;
+    const cssH = rect && rect.height > 10 ? Math.round(rect.height) : this.cssH;
+    this.resize(cssW, cssH);
 
     const ctx = this.ctx;
     const chars = Array.from(this.text);
-    const maxW = cssW - 14;
+    const maxW = this.cssW - 14;
 
-    // Fit using the exact per-glyph width sum (including +2.6px space kerning) so quotes never clip
     let size = 27;
     while (size > 14) {
       ctx.font = `500 ${size}px 'Caveat', 'Segoe Script', cursive`;
@@ -94,8 +120,8 @@ export class HandwritingReveal {
       const isPunct = /[.,!?;:—–]/.test(ch);
       const isUpper = ch !== ch.toLowerCase() && ch === ch.toUpperCase();
 
-      const dur = isSpace ? 42 : isPunct ? 95 : isUpper ? 88 : 52 + ((i * 19) % 18);
-      const pauseAfter = isPunct ? 135 : isSpace ? 18 : 0;
+      const dur = isSpace ? 40 : isPunct ? 92 : isUpper ? 84 : 50 + ((i * 19) % 18);
+      const pauseAfter = isPunct ? 128 : isSpace ? 16 : 0;
 
       const jitterY = Math.sin(i * 1.7 + ch.charCodeAt(0) * 0.13) * 0.7;
       this.glyphs.push({
@@ -110,7 +136,7 @@ export class HandwritingReveal {
       cursorX += w;
       t += dur * 0.72 + pauseAfter;
     }
-    this.totalDuration = Math.max(t + 60, 400);
+    this.totalDuration = Math.max(t + 60, 380);
   }
 
   _drawFrame(elapsed) {
@@ -121,6 +147,8 @@ export class HandwritingReveal {
 
     if (elapsed < 0) {
       ctx.restore();
+      this.version += 1;
+      if (this.onFrame) this.onFrame();
       return;
     }
 
@@ -157,7 +185,7 @@ export class HandwritingReveal {
           nibAlpha = Math.sin(p * Math.PI) * 0.58;
         }
 
-        ctx.shadowColor = 'rgba(223, 195, 138, 0.18)';
+        ctx.shadowColor = 'rgba(223, 195, 138, 0.2)';
         ctx.shadowBlur = 3;
         ctx.fillStyle = '#f3ebe0';
         ctx.fillText(g.ch, g.x, baseY + g.jitterY);
@@ -176,5 +204,7 @@ export class HandwritingReveal {
     }
 
     ctx.restore();
+    this.version += 1;
+    if (this.onFrame) this.onFrame();
   }
 }

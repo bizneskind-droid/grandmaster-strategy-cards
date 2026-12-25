@@ -1,53 +1,212 @@
 /**
- * High-performance WebGL micro-etched antique brass & champagne-gold guilloché shader.
- * Optimized for 60-120 FPS on mobile and desktop:
- * - Renders at clean 1x logical resolution (capped) and only redraws when tilt/seed changes
- * - Zero idle drift; warm satin gleam at rest, rich antique gold sheen under interactive tilt
- * - Includes lightweight Canvas 2D fallback
+ * Real-time WebGL 3D Curved Cylinder Deck Renderer (Ebony & Brass).
+ * - Renders all visible grandmaster cards onto a single hardware-accelerated WebGL canvas
+ * - Dead-flat with tactile 3D pointer/touch tilt at rest (zero idle drift)
+ * - Sculptural 3D cylindrical bend during horizontal swipes (top & bottom edges physically arc
+ *   around a vertical cylinder with depth-of-field blur, subtle chromatic fringe & rim fade)
+ * - Live procedural micro-etched antique-brass guilloché shader + crisp 2x portrait/typography
+ *   composite + live animated Caveat handwriting layer + interactive touch halo ring
+ * - Includes lightweight Canvas 2D fallback if WebGL is unavailable
  */
 
+const TEXT_GLYPH_SPECS = {
+  e4: { text: '1.e4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
+  d4: { text: '1.d4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
+  sicilian: { text: 'c5', font: "italic 700 25px 'Cormorant Garamond', Georgia, serif" },
+  nf3: { text: 'Nf3', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
+  nf6: { text: 'Nf6', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
+  brilliant: { text: '!!', font: "700 27px 'Cormorant Garamond', Georgia, serif" },
+  checkmate: { text: '#', font: "700 26px 'Cormorant Garamond', Georgia, serif" },
+  one_zero: { text: '1–0', font: "700 15px 'JetBrains Mono', monospace" },
+  six_zero: { text: '6–0', font: "700 15px 'JetBrains Mono', monospace" },
+  sacrifice: { text: 'Q×', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
+};
+
 const VERT_SRC = `
-attribute vec2 a_pos;
+precision highp float;
+
+attribute vec2 a_uv; // u in [0,1] left->right, v in [0,1] top->bottom
+
+uniform vec2 u_vpSize;
+uniform vec2 u_cardSize;
+uniform float u_pos;       // rel + offset
+uniform float u_offset;    // global carousel offset
+uniform float u_isCenter;  // 1.0 for active slot, 0.0 for side slots
+uniform vec2 u_tilt;       // interactive tilt (-1..+1)
+
 varying vec2 v_uv;
+varying float v_theta;     // local cylinder wrap angle (rad)
+
 void main() {
-  v_uv = a_pos * 0.5 + 0.5;
-  gl_Position = vec4(a_pos, 0.0, 1.0);
+  v_uv = a_uv;
+
+  float W = u_cardSize.x;
+  float H = u_cardSize.y;
+
+  // Center card is dead-flat at rest; as swipe begins, flat plateau narrows smoothly into cylinder flanks
+  float swipeAmt = u_isCenter > 0.5
+    ? smoothstep(0.0, 0.24, abs(u_offset))
+    : 1.0;
+
+  // Local card coordinates (origin at card center, Y up)
+  float lx = (a_uv.x - 0.5) * W;
+  float ly = (0.5 - a_uv.y) * H;
+
+  // Flat interactive 3D tilt (active card only, fades smoothly out as swipe engages)
+  float tiltStrength = u_isCenter * (1.0 - swipeAmt);
+  float rotY = u_tilt.x * 0.245 * tiltStrength;
+  float rotX = -u_tilt.y * 0.195 * tiltStrength;
+
+  float cy = cos(rotY);
+  float sy = sin(rotY);
+  float cx = cos(rotX);
+  float sx = sin(rotX);
+
+  // Apply X tilt then Y tilt
+  float ty1 = ly * cx;
+  float tz1 = ly * sx;
+  vec3 pFlat = vec3(
+    lx * cy + tz1 * sy,
+    ty1,
+    -lx * sy + tz1 * cy
+  );
+
+  // Curved 3D vertical cylinder wrap (flat central plateau + circular bend flanks -> exact C1 continuous!)
+  float spacing = W * 1.16;
+  float flatHalf = mix(W * 0.52, W * 0.16, swipeAmt);
+  float cylR = min(W * 0.54, max(W * 0.40, u_vpSize.x * 0.38));
+
+  float xFlat = u_pos * spacing + lx;
+  float ax = abs(xFlat);
+  float sgn = xFlat < 0.0 ? -1.0 : 1.0;
+
+  float excess = max(0.0, ax - flatHalf);
+  float rawTheta = excess / max(cylR, 1.0);
+  float clampedTheta = min(rawTheta, 1.54);
+
+  float cylX = ax <= flatHalf
+    ? xFlat
+    : sgn * (flatHalf + cylR * sin(clampedTheta));
+  float cylZ = cylR * (cos(clampedTheta) - 1.0);
+  vec3 pCyl = vec3(cylX, ly, cylZ);
+
+  // Seamless blend between tilted flat card at rest and curved cylinder mesh during swipe
+  vec3 p = mix(pFlat, pCyl, swipeAmt);
+  v_theta = sgn * rawTheta * swipeAmt;
+
+  // Perspective camera tuned for sculptural arc foreshortening (matches ref.mp4)
+  float camZ = W * 1.65;
+  float persp = camZ / max(camZ - p.z, 1.0);
+
+  vec2 screenPx = p.xy * persp;
+  vec2 ndc = (screenPx * 2.0) / max(u_vpSize, vec2(1.0));
+  gl_Position = vec4(ndc, 0.0, 1.0);
 }
 `;
 
 const FRAG_SRC = `
-precision mediump float;
-varying vec2 v_uv;
+precision highp float;
 
+varying vec2 v_uv;      // (0,0) top-left, (1,1) bottom-right
+varying float v_theta;  // local bend angle in radians
+
+uniform sampler2D u_cardTex;
+uniform sampler2D u_hwTex;
+uniform vec4 u_hwRect;     // (left, top, width, height) in card UV [0..1]
+uniform vec2 u_cardSize;   // (cardW, cardH) in CSS px
+uniform float u_radius;    // border-radius in CSS px
 uniform vec2 u_tilt;
 uniform float u_seed;
 uniform float u_brassTone;
-uniform float u_aspect;
+uniform float u_showHw;    // 1.0 to show handwriting texture, 0.0 to hide
+uniform float u_alpha;     // slot visibility opacity (0..1)
+uniform vec2 u_haloPos;    // normalized card UV (0..1)
+uniform float u_haloAlpha; // 0..1
+
+float sdRoundedBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + vec2(r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec4 sampleCardBlurred(vec2 uv, float blurAmt) {
+  if (blurAmt < 0.01) {
+    return texture2D(u_cardTex, uv);
+  }
+  float bx = blurAmt * 0.0155;
+  float by = blurAmt * 0.0042;
+  float chroma = blurAmt * 0.0075;
+
+  // 5-tap directional depth-of-field blur with subtle chromatic fringe on the curved edge
+  vec4 c0 = texture2D(u_cardTex, uv);
+  vec4 cL1 = texture2D(u_cardTex, clamp(uv - vec2(bx, 0.0), 0.0, 1.0));
+  vec4 cR1 = texture2D(u_cardTex, clamp(uv + vec2(bx, 0.0), 0.0, 1.0));
+  vec4 cL2 = texture2D(u_cardTex, clamp(uv - vec2(bx * 2.0, by), 0.0, 1.0));
+  vec4 cR2 = texture2D(u_cardTex, clamp(uv + vec2(bx * 2.0, -by), 0.0, 1.0));
+
+  vec4 avg = c0 * 0.30 + (cL1 + cR1) * 0.22 + (cL2 + cR2) * 0.13;
+
+  // Subtle photographic lens dispersion (warm R shift / cool B shift on receding rim)
+  vec4 cRCh = texture2D(u_cardTex, clamp(uv + vec2(chroma, 0.0), 0.0, 1.0));
+  vec4 cBCh = texture2D(u_cardTex, clamp(uv - vec2(chroma, 0.0), 0.0, 1.0));
+  vec3 rgb = mix(avg.rgb, vec3(cRCh.r, avg.g, cBCh.b), 0.62 * blurAmt);
+  float a = max(avg.a, max(cRCh.a, cBCh.a) * 0.55 * blurAmt);
+
+  return vec4(rgb, a);
+}
+
+vec4 sampleHwBlurred(vec2 hwUv, float blurAmt) {
+  if (blurAmt < 0.01) {
+    return texture2D(u_hwTex, hwUv);
+  }
+  float bx = blurAmt * 0.018;
+  float chroma = blurAmt * 0.009;
+  vec4 c0 = texture2D(u_hwTex, hwUv);
+  vec4 cL = texture2D(u_hwTex, clamp(hwUv - vec2(bx, 0.0), 0.0, 1.0));
+  vec4 cR = texture2D(u_hwTex, clamp(hwUv + vec2(bx, 0.0), 0.0, 1.0));
+  vec4 avg = c0 * 0.44 + (cL + cR) * 0.28;
+  vec4 cRCh = texture2D(u_hwTex, clamp(hwUv + vec2(chroma, 0.0), 0.0, 1.0));
+  vec4 cBCh = texture2D(u_hwTex, clamp(hwUv - vec2(chroma, 0.0), 0.0, 1.0));
+  float a = max(avg.a, max(cRCh.a, cBCh.a) * 0.55 * blurAmt);
+  return vec4(mix(avg.rgb, vec3(cRCh.r, avg.g, cBCh.b), 0.62 * blurAmt), a);
+}
 
 void main() {
-  vec2 uv = v_uv;
-  vec2 p = vec2((uv.x - 0.5) * u_aspect, uv.y - 0.5);
+  float bend = abs(v_theta);
+  if (bend > 1.56) discard;
 
-  // Smooth matte ebony base (#090706 -> #0f0c0a)
-  vec3 baseMetal = mix(vec3(0.035, 0.027, 0.023), vec3(0.062, 0.049, 0.040), smoothstep(0.05, 0.92, uv.y));
+  // Exact rounded rectangle SDF in CSS pixels
+  vec2 pPx = (v_uv - 0.5) * u_cardSize;
+  float d = sdRoundedBox(pPx, u_cardSize * 0.5, u_radius);
+  float cardMask = 1.0 - smoothstep(-0.75, 0.75, d);
+  if (cardMask <= 0.001) discard;
 
-  // Fast micro-etched guilloché / moiré hairline waves
+  // Flip Y so uvY = 1 at top of card (matches original guilloché shader orientation)
+  vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
+  float aspect = u_cardSize.x / max(u_cardSize.y, 1.0);
+  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+
+  // Effective tilt combines interactive pointer/touch tilt + cylinder curvature light sweep!
+  vec2 effTilt = u_tilt + vec2(sin(v_theta) * 0.68, 0.0);
+  float tiltMag = min(1.35, length(effTilt));
+
+  // Layer 1: Matte ebony base + micro-etched antique brass guilloché waves
+  vec3 baseMetal = mix(vec3(0.035, 0.027, 0.023), vec3(0.064, 0.050, 0.041), smoothstep(0.05, 0.92, uv.y));
+
   float s = u_seed;
   vec2 q = p * 2.3;
   float warp1 = sin(q.x * 2.2 + s + 0.55 * sin(q.y * 2.6 - s * 0.7)) * 0.35;
   float warp2 = cos(q.y * 2.8 - s * 1.1 + 0.6 * cos(q.x * 2.2 + s)) * 0.28;
 
-  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + u_tilt.x * 0.014) * 250.0;
+  float phaseA = (uv.y * 1.04 + warp1 * 0.25 + warp2 * 0.13 + effTilt.x * 0.014) * 250.0;
   float rA = smoothstep(0.32, 0.92, 0.5 + 0.5 * sin(phaseA));
   rA = rA * rA;
 
-  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 - u_tilt.y * 0.011) * 208.0;
+  float phaseB = (uv.y * 0.86 - uv.x * 0.24 + warp2 * 0.26 - effTilt.y * 0.011) * 208.0;
   float rB = smoothstep(0.38, 0.94, 0.5 + 0.5 * sin(phaseB));
   rB = rB * rB * rB;
 
   float grooves = max(rA, rB * 0.58);
 
-  // Upper flank pools behind the portrait
   vec2 dR = (uv - vec2(0.76, 0.74)) * vec2(1.15, 1.0);
   vec2 dT = (uv - vec2(0.52, 0.86)) * vec2(1.08, 1.2);
   vec2 dL = (uv - vec2(0.18, 0.66)) * vec2(1.18, 1.05);
@@ -58,16 +217,13 @@ void main() {
     0.0, 1.0
   ) * smoothstep(0.28, 0.54, uv.y);
 
-  // Interactive specular pools (dead still when u_tilt = 0)
-  vec2 l1 = (uv - vec2(0.68 + u_tilt.x * 0.46, 0.74 - u_tilt.y * 0.38)) * vec2(1.08, 1.25);
-  vec2 l2 = (uv - vec2(0.22 - u_tilt.x * 0.34, 0.66 + u_tilt.y * 0.30)) * vec2(1.2, 1.2);
+  vec2 l1 = (uv - vec2(0.68 + effTilt.x * 0.46, 0.74 - effTilt.y * 0.38)) * vec2(1.08, 1.25);
+  vec2 l2 = (uv - vec2(0.22 - effTilt.x * 0.34, 0.66 + effTilt.y * 0.30)) * vec2(1.2, 1.2);
   float spec1 = exp(-dot(l1, l1) * 7.4);
   float spec2 = exp(-dot(l2, l2) * 8.8) * 0.56;
 
-  float tiltMag = min(1.3, length(u_tilt));
-  float ribbon = dot(uv - 0.5, vec2(0.72, 0.68) + u_tilt * 0.38) * 4.6 + u_tilt.x * 2.1 - u_tilt.y * 1.7 + warp1 * 1.6;
+  float ribbon = dot(uv - 0.5, vec2(0.72, 0.68) + effTilt * 0.38) * 4.6 + effTilt.x * 2.1 - effTilt.y * 1.7 + warp1 * 1.6;
 
-  // Satin antique brass, champagne gold, and burnished bronze
   float tone = clamp(u_brassTone, -1.0, 1.0);
   vec3 cShift = vec3(0.032 * tone, 0.038 * tone, 0.062 * tone);
   vec3 cBrass     = clamp(vec3(0.77, 0.61, 0.35) + cShift * 0.8, 0.0, 1.0);
@@ -78,39 +234,107 @@ void main() {
   foilColor = mix(foilColor, cChampagne, (0.5 + 0.5 * cos(ribbon * 1.3 + 0.9)) * (0.30 + 0.42 * tiltMag));
   foilColor = mix(foilColor, cChampagne * 1.05, spec1 * spec1 * (0.24 + 0.52 * tiltMag));
 
-  float lightEnergy = (0.24 + (spec1 * 0.95 + spec2 * 0.62) * (0.40 + tiltMag * 0.92)) * waveRegion;
-  vec3 etchedFoil = foilColor * grooves * lightEnergy * 0.86;
-  vec3 ambientFoil = foilColor * waveRegion * (0.02 + (spec1 * 0.055 + spec2 * 0.028) * tiltMag);
+  float lightEnergy = (0.26 + (spec1 * 0.95 + spec2 * 0.62) * (0.42 + tiltMag * 0.92)) * waveRegion;
+  vec3 etchedFoil = foilColor * grooves * lightEnergy * 0.90;
+  vec3 ambientFoil = foilColor * waveRegion * (0.022 + (spec1 * 0.058 + spec2 * 0.03) * tiltMag);
 
-  vec2 dS = (uv - vec2(0.5 + u_tilt.x * 0.45, 0.52 - u_tilt.y * 0.45)) * vec2(1.0, 1.28);
-  vec3 metalSheen = vec3(0.105, 0.080, 0.050) * exp(-dot(dS, dS) * 2.8) * (0.12 + 0.48 * tiltMag);
+  vec2 dS = (uv - vec2(0.5 + effTilt.x * 0.45, 0.52 - effTilt.y * 0.45)) * vec2(1.0, 1.28);
+  vec3 metalSheen = vec3(0.11, 0.084, 0.052) * exp(-dot(dS, dS) * 2.8) * (0.14 + 0.52 * tiltMag);
 
   vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil;
   color = mix(baseMetal + metalSheen * 0.35, color, smoothstep(0.08, 0.35, uv.y));
 
-  gl_FragColor = vec4(color, 1.0);
+  // Layer 2: Crisp 2x Card Overlay (premultiplied alpha -> zero edge fringing!)
+  float blurAmt = smoothstep(0.24, 1.26, bend);
+  vec4 overlay = sampleCardBlurred(v_uv, blurAmt);
+  color = color * (1.0 - overlay.a) + overlay.rgb;
+
+  // Layer 3: Live Caveat handwriting reveal canvas (premultiplied alpha)
+  if (u_showHw > 0.5) {
+    vec2 hwUv = (v_uv - u_hwRect.xy) / u_hwRect.zw;
+    if (hwUv.x >= 0.0 && hwUv.x <= 1.0 && hwUv.y >= 0.0 && hwUv.y <= 1.0) {
+      vec4 hw = sampleHwBlurred(hwUv, blurAmt);
+      color = color * (1.0 - hw.a) + hw.rgb;
+    }
+  }
+
+  // Layer 4: Interactive warm champagne-brass specular glare
+  vec2 specCenter = vec2(0.5 + effTilt.x * 0.44, 0.34 + effTilt.y * 0.40);
+  vec2 specDiff = (v_uv - specCenter) * vec2(aspect, 1.0);
+  float glareSpot = exp(-dot(specDiff, specDiff) * 5.8);
+  float diag = dot(v_uv - 0.5, vec2(0.62 + effTilt.x * 0.25, 0.78));
+  float diagBand = exp(-pow(diag - effTilt.x * 0.12, 2.0) * 32.0);
+  vec3 glare = (vec3(0.94, 0.84, 0.62) * glareSpot * 0.19 + vec3(0.90, 0.78, 0.54) * diagBand * 0.055)
+             * (0.12 + tiltMag * 0.55);
+  color = color + glare * (1.0 - color);
+
+  // Layer 5: Crisp 1.3px Antique Brass Bevel Rim
+  float bevelMask = smoothstep(-2.1, -0.55, d) * smoothstep(0.75, -0.25, d);
+  float bevelGlow = exp(-dot(specDiff, specDiff) * 3.8);
+  vec3 bevelCol = mix(
+    vec3(0.42, 0.33, 0.21),
+    vec3(0.95, 0.84, 0.60),
+    clamp(0.18 + bevelGlow * (0.28 + tiltMag * 0.72), 0.0, 1.0)
+  );
+  float bevelStrength = 0.28 + bevelGlow * (0.24 + tiltMag * 0.62);
+  color = mix(color, bevelCol, bevelMask * bevelStrength);
+
+  // Layer 6: Tactile Touch / Pointer Halo Ring (matches ref.mp4 00:02.667-00:05.833)
+  if (u_haloAlpha > 0.005) {
+    vec2 hPx = (v_uv - u_haloPos) * u_cardSize;
+    float hDist = length(hPx);
+    float ringRadius = 26.0;
+    float ring = 1.0 - smoothstep(0.6, 2.1, abs(hDist - ringRadius));
+    float fill = smoothstep(ringRadius, 0.0, hDist) * 0.16;
+    color = mix(color, vec3(0.96, 0.90, 0.76), clamp(fill + ring * 0.58, 0.0, 1.0) * u_haloAlpha);
+  }
+
+  // Sculptural cylinder edge dimming & seamless fade into deep ebony background
+  float rimShade = mix(1.0, 0.22, smoothstep(0.42, 1.44, bend));
+  float rimAlpha = smoothstep(1.54, 0.96, bend);
+  float finalAlpha = cardMask * rimAlpha * u_alpha;
+
+  color *= rimShade;
+  // Output premultiplied alpha for crisp anti-aliased edges
+  gl_FragColor = vec4(color * finalAlpha, finalAlpha);
 }
 `;
 
-export class FoilRenderer {
-  constructor(canvas, seed = 1.0, brassTone = 0.0) {
+export class CurvedDeckRenderer {
+  constructor(canvas, foilGlyphs) {
     this.canvas = canvas;
-    this.seed = seed;
-    this.brassTone = brassTone;
+    this.foilGlyphs = foilGlyphs || {};
     this.gl = null;
     this.program = null;
     this.uniforms = {};
     this.mode = 'none';
-    this._lastKey = '';
-    this._init();
+    this.vpW = 360;
+    this.vpH = 540;
+    this.cardW = 340;
+    this.cardH = 490;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.vertCount = 0;
+
+    // Cache pre-rasterized SVG icon emblems & loaded portrait images
+    this._glyphImages = new Map();
+    this._portraitImages = new Map();
+    this._onAssetReady = null;
+
+    this._initGL();
+    this._preloadGlyphImages();
   }
 
-  _init() {
+  setAssetReadyCallback(fn) {
+    this._onAssetReady = fn;
+  }
+
+  _initGL() {
     const gl = this.canvas.getContext('webgl', {
-      alpha: false,
-      antialias: false,
+      alpha: true,
+      antialias: true,
       depth: false,
       stencil: false,
+      premultipliedAlpha: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
@@ -119,6 +343,7 @@ export class FoilRenderer {
       this.ctx2d = this.canvas.getContext('2d');
       return;
     }
+
     const vs = this._compile(gl, gl.VERTEX_SHADER, VERT_SRC);
     const fs = this._compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
     if (!vs || !fs) {
@@ -126,6 +351,7 @@ export class FoilRenderer {
       this.ctx2d = this.canvas.getContext('2d');
       return;
     }
+
     const prog = gl.createProgram();
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
@@ -136,21 +362,49 @@ export class FoilRenderer {
       return;
     }
 
+    // Build 36-segment horizontal triangle strip so top & bottom edges bend in a razor-smooth arc!
+    const segX = 36;
+    const verts = new Float32Array((segX + 1) * 2 * 2);
+    let idx = 0;
+    for (let i = 0; i <= segX; i++) {
+      const u = i / segX;
+      verts[idx++] = u;
+      verts[idx++] = 0.0; // top edge
+      verts[idx++] = u;
+      verts[idx++] = 1.0; // bottom edge
+    }
+    this.vertCount = (segX + 1) * 2;
+
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
 
-    const loc = gl.getAttribLocation(prog, 'a_pos');
+    const loc = gl.getAttribLocation(prog, 'a_uv');
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     this.gl = gl;
     this.program = prog;
     this.uniforms = {
+      vpSize: gl.getUniformLocation(prog, 'u_vpSize'),
+      cardSize: gl.getUniformLocation(prog, 'u_cardSize'),
+      pos: gl.getUniformLocation(prog, 'u_pos'),
+      offset: gl.getUniformLocation(prog, 'u_offset'),
+      isCenter: gl.getUniformLocation(prog, 'u_isCenter'),
       tilt: gl.getUniformLocation(prog, 'u_tilt'),
+      cardTex: gl.getUniformLocation(prog, 'u_cardTex'),
+      hwTex: gl.getUniformLocation(prog, 'u_hwTex'),
+      hwRect: gl.getUniformLocation(prog, 'u_hwRect'),
+      radius: gl.getUniformLocation(prog, 'u_radius'),
       seed: gl.getUniformLocation(prog, 'u_seed'),
       brassTone: gl.getUniformLocation(prog, 'u_brassTone'),
-      aspect: gl.getUniformLocation(prog, 'u_aspect'),
+      showHw: gl.getUniformLocation(prog, 'u_showHw'),
+      alpha: gl.getUniformLocation(prog, 'u_alpha'),
+      haloPos: gl.getUniformLocation(prog, 'u_haloPos'),
+      haloAlpha: gl.getUniformLocation(prog, 'u_haloAlpha'),
     };
     this.mode = 'webgl';
   }
@@ -166,74 +420,335 @@ export class FoilRenderer {
     return sh;
   }
 
-  setConfig(seed, brassTone = 0.0) {
-    if (this.seed !== seed || this.brassTone !== brassTone) {
-      this.seed = seed;
-      this.brassTone = brassTone;
-      this._lastKey = '';
-    }
+  _preloadGlyphImages() {
+    Object.keys(this.foilGlyphs).forEach((key) => {
+      if (TEXT_GLYPH_SPECS[key]) return;
+      const raw = this.foilGlyphs[key];
+      if (!raw || raw.includes('<text')) return;
+      const colored = raw
+        .replace(/currentColor/g, '#dec082')
+        .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+      const img = new Image();
+      img.onload = () => {
+        if (this._onAssetReady) this._onAssetReady();
+      };
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(colored)}`;
+      this._glyphImages.set(key, img);
+    });
   }
 
-  resize(w, h) {
-    // Cap at 1x CSS pixels (max 360x520) for silky 60-120 FPS mobile & desktop performance
-    const pw = Math.max(2, Math.min(360, Math.round(w)));
-    const ph = Math.max(2, Math.min(520, Math.round(h)));
+  preloadPortraits(grandmasters) {
+    grandmasters.forEach((gm) => {
+      if (this._portraitImages.has(gm.id)) return;
+      const img = new Image();
+      img.onload = () => {
+        if (this._onAssetReady) this._onAssetReady();
+      };
+      img.src = gm.portrait;
+      this._portraitImages.set(gm.id, img);
+    });
+  }
+
+  createTexture() {
+    if (this.mode !== 'webgl') return null;
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // 1x1 transparent seed so texture is immediately renderable
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+    return tex;
+  }
+
+  uploadTexture(tex, sourceCanvas) {
+    if (this.mode !== 'webgl' || !tex || !sourceCanvas) return;
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
+  }
+
+  resize(vpW, vpH, cardW, cardH) {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.vpW = Math.max(100, vpW);
+    this.vpH = Math.max(200, vpH);
+    this.cardW = Math.max(180, cardW);
+    this.cardH = Math.max(260, cardH);
+
+    const pw = Math.round(this.vpW * this.dpr);
+    const ph = Math.round(this.vpH * this.dpr);
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;
-      this._lastKey = '';
     }
   }
 
-  render(tx = 0, ty = 0) {
-    const key = `${this.seed}|${this.brassTone}|${tx.toFixed(3)}|${ty.toFixed(3)}|${this.canvas.width}x${this.canvas.height}`;
-    if (key === this._lastKey) return;
-    this._lastKey = key;
+  getHandwritingBox() {
+    const W = this.cardW;
+    const H = this.cardH;
+    const compact = W < 310;
+    const left = compact ? 18 : 22;
+    const right = compact ? 32 : 40;
+    const bottom = compact ? 15 : 18;
+    const height = 48;
+    const width = Math.max(150, W - left - right);
+    const top = H - bottom - height;
+    return {
+      left,
+      top,
+      width,
+      height,
+      uvRect: [left / W, top / H, width / W, height / H],
+    };
+  }
 
+  _fillTrackedText(ctx, text, x, y, trackingPx) {
+    if (!trackingPx) {
+      ctx.fillText(text, x, y);
+      return;
+    }
+    let cx = x;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + trackingPx;
+    }
+  }
+
+  bakeCardOverlay(targetCanvas, gm, lang, ui) {
+    const W = this.cardW;
+    const H = this.cardH;
+    const dpr = this.dpr;
+    const pw = Math.round(W * dpr);
+    const ph = Math.round(H * dpr);
+    if (targetCanvas.width !== pw || targetCanvas.height !== ph) {
+      targetCanvas.width = pw;
+      targetCanvas.height = ph;
+    }
+
+    const ctx = targetCanvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const loc = gm[lang];
+    const compact = W < 310;
+
+    // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px)
+    const portrait = this._portraitImages.get(gm.id);
+    if (portrait && portrait.complete && portrait.naturalWidth > 0) {
+      const boxW = W * 1.08;
+      const boxH = H * 0.82;
+      const scale = Math.min(boxW / portrait.naturalWidth, boxH / portrait.naturalHeight);
+      const drawW = portrait.naturalWidth * scale;
+      const drawH = portrait.naturalHeight * scale;
+      const drawX = (W - drawW) * 0.5;
+      const drawY = 6;
+      ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
+    }
+
+    // 2. Stamped antique brass chess emblems (2 left, 3 right)
+    const drawEmblem = (key, cx, cy, w, h, opacity) => {
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.shadowColor = 'rgba(8, 6, 4, 0.92)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 1;
+
+      const textSpec = TEXT_GLYPH_SPECS[key];
+      if (textSpec) {
+        ctx.font = textSpec.font;
+        ctx.fillStyle = '#dec082';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(textSpec.text, cx, cy);
+      } else {
+        const img = this._glyphImages.get(key);
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, cx - w * 0.5, cy - h * 0.5, w, h);
+        }
+      }
+      ctx.restore();
+    };
+
+    const leftX = 17 + 17;
+    const leftSizes = [
+      { w: 34, h: 27, y: 52 + 13.5, op: 0.94 },
+      { w: 34, h: 26, y: 52 + 27 + 14 + 13, op: 0.88 },
+    ];
+    gm.glyphsLeft.forEach((k, i) => {
+      const spec = leftSizes[i] || leftSizes[1];
+      drawEmblem(k, leftX, spec.y, spec.w, spec.h, spec.op);
+    });
+
+    const rightX = W - 17 - 15.5;
+    const rightSizes = [
+      { w: 31, h: 31, y: 50 + 15.5, op: 0.94 },
+      { w: 29, h: 29, y: 50 + 31 + 12 + 14.5, op: 0.90 },
+      { w: 28, h: 28, y: 50 + 31 + 12 + 29 + 12 + 14, op: 0.84 },
+    ];
+    gm.glyphsRight.forEach((k, i) => {
+      const spec = rightSizes[i] || rightSizes[2];
+      drawEmblem(k, rightX, spec.y, spec.w, spec.h, spec.op);
+    });
+
+    // 3. Smooth lower ebony vignette so Elo & handwriting sit on deep matte ebony
+    const vig = ctx.createLinearGradient(0, 0, 0, H);
+    vig.addColorStop(0.0, 'rgba(9, 7, 6, 0.34)');
+    vig.addColorStop(0.14, 'rgba(9, 7, 6, 0.0)');
+    vig.addColorStop(0.53, 'rgba(9, 7, 6, 0.0)');
+    vig.addColorStop(0.69, 'rgba(9, 7, 6, 0.78)');
+    vig.addColorStop(0.80, 'rgba(9, 7, 6, 0.97)');
+    vig.addColorStop(1.0, 'rgba(9, 7, 6, 1.0)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 4. Top-left City
+    ctx.save();
+    ctx.font = `500 ${compact ? 10 : 10.5}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = 'rgba(235, 216, 180, 0.86)';
+    ctx.textBaseline = 'top';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 1;
+    this._fillTrackedText(ctx, loc.city.toUpperCase(), compact ? 18 : 22, 20, compact ? 1.1 : 1.35);
+    ctx.restore();
+
+    // 5. Bottom-left Peak Elo + Unit
+    const hwBox = this.getHandwritingBox();
+    const statBaselineY = hwBox.top - 8;
+    const eloSize = Math.max(40, Math.min(52, Math.round(W * 0.148)));
+
+    ctx.save();
+    ctx.font = `600 ${eloSize}px 'Cormorant Garamond', Georgia, serif`;
+    ctx.fillStyle = '#f5ede0';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 2;
+    const leftPad = compact ? 18 : 22;
+    ctx.fillText(gm.elo, leftPad, statBaselineY);
+    const eloW = ctx.measureText(gm.elo).width;
+
+    ctx.shadowBlur = 0;
+    ctx.font = `400 11.5px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = 'rgba(214, 194, 162, 0.66)';
+    this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + 10, statBaselineY - 1, 0.55);
+    ctx.restore();
+
+    // 6. Vertical Right Edge Tag (rotated -90deg reading bottom-to-top)
+    ctx.save();
+    ctx.translate(W - (compact ? 15 : 18), H - (compact ? 20 : 22));
+    ctx.rotate(-Math.PI / 2);
+    ctx.font = `500 ${compact ? 8.5 : 9}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = 'rgba(218, 194, 148, 0.56)';
+    ctx.textBaseline = 'middle';
+    this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : 1.45);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  renderScene({ slots, offset, tiltX, tiltY, haloPos, haloAlpha }) {
     if (this.mode === 'webgl') {
       const gl = this.gl;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(this.program);
-      gl.uniform2f(this.uniforms.tilt, tx, ty);
-      gl.uniform1f(this.uniforms.seed, this.seed);
-      gl.uniform1f(this.uniforms.brassTone, this.brassTone);
-      gl.uniform1f(this.uniforms.aspect, this.canvas.width / Math.max(this.canvas.height, 1));
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const u = this.uniforms;
+      gl.uniform2f(u.vpSize, this.vpW, this.vpH);
+      gl.uniform2f(u.cardSize, this.cardW, this.cardH);
+      gl.uniform1f(u.offset, offset);
+      gl.uniform1f(u.radius, 24.0);
+      const hwBox = this.getHandwritingBox();
+      gl.uniform4f(u.hwRect, hwBox.uvRect[0], hwBox.uvRect[1], hwBox.uvRect[2], hwBox.uvRect[3]);
+      gl.uniform1i(u.cardTex, 0);
+      gl.uniform1i(u.hwTex, 1);
+
+      // Draw back-to-front (outer curved cards first, center active card last)
+      // At rest (|offset| < 0.002), skip side cards completely so zero slivers peek behind center card
+      const absOff = Math.abs(offset);
+      const sideAlpha = Math.max(0, Math.min(1, (absOff - 0.006) / 0.10));
+      const ordered = slots
+        .map((s) => ({ s, pos: s.rel + offset }))
+        .filter((item) => {
+          if (item.s.rel !== 0 && sideAlpha <= 0.001) return false;
+          return Math.abs(item.pos) < 1.32;
+        })
+        .sort((a, b) => Math.abs(b.pos) - Math.abs(a.pos));
+
+      for (let i = 0; i < ordered.length; i++) {
+        const { s, pos } = ordered[i];
+        const isCenter = s.rel === 0;
+
+        gl.uniform1f(u.pos, pos);
+        gl.uniform1f(u.isCenter, isCenter ? 1.0 : 0.0);
+        gl.uniform1f(u.alpha, isCenter ? 1.0 : sideAlpha);
+        gl.uniform2f(u.tilt, isCenter ? tiltX : 0.0, isCenter ? tiltY : 0.0);
+        gl.uniform1f(u.seed, s.seed);
+        gl.uniform1f(u.brassTone, s.brassTone);
+        gl.uniform1f(u.showHw, s.showHw ? 1.0 : 0.0);
+        gl.uniform2f(u.haloPos, haloPos.x, haloPos.y);
+        gl.uniform1f(u.haloAlpha, isCenter ? haloAlpha : 0.0);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, s.overlayTex);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, s.hwTex);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.vertCount);
+      }
     } else if (this.ctx2d) {
-      this._render2D(tx, ty);
+      this._render2DFallback({ slots, offset });
     }
   }
 
-  _render2D(tx, ty) {
+  _render2DFallback({ slots, offset }) {
     const ctx = this.ctx2d;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#0f0c0a');
-    bg.addColorStop(1, '#090706');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.vpW, this.vpH);
 
-    const tiltMag = Math.min(1.2, Math.hypot(tx, ty));
-    const gx = w * (0.66 + tx * 0.28);
-    const gy = h * (0.28 + ty * 0.22);
-    const grad = ctx.createRadialGradient(gx, gy, 8, gx, gy, w * 0.72);
-    grad.addColorStop(0, `rgba(235, 204, 143, ${(0.16 + tiltMag * 0.22).toFixed(3)})`);
-    grad.addColorStop(0.5, `rgba(194, 153, 87, ${(0.07 + tiltMag * 0.1).toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(9, 7, 6, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+    const ordered = slots
+      .map((s) => ({ s, pos: s.rel + offset }))
+      .filter((item) => Math.abs(item.pos) < 1.25)
+      .sort((a, b) => Math.abs(b.pos) - Math.abs(a.pos));
 
-    ctx.strokeStyle = `rgba(214, 178, 110, ${(0.14 + tiltMag * 0.16).toFixed(3)})`;
-    ctx.lineWidth = 1.0;
-    for (let y = h * 0.05; y < h * 0.64; y += 6) {
+    const hwBox = this.getHandwritingBox();
+    for (let i = 0; i < ordered.length; i++) {
+      const { s, pos } = ordered[i];
+      const dist = Math.abs(pos);
+      const scaleX = Math.max(0.45, Math.cos(Math.min(1.1, dist * 0.9)));
+      const scaleY = 1 - dist * 0.12;
+      const cx = this.vpW * 0.5 + pos * this.cardW * 0.92;
+      const cy = this.vpH * 0.5;
+      const w = this.cardW * scaleX;
+      const h = this.cardH * scaleY;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - dist * 0.85);
+      ctx.fillStyle = '#0d0a08';
       ctx.beginPath();
-      for (let x = 0; x <= w; x += 14) {
-        const wy = y + Math.sin(x * 0.02 + this.seed + y * 0.012) * 12;
-        if (x === 0) ctx.moveTo(x, wy);
-        else ctx.lineTo(x, wy);
+      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, 24 * scaleX);
+      ctx.fill();
+      ctx.clip();
+      ctx.drawImage(s.overlayCanvas, cx - w * 0.5, cy - h * 0.5, w, h);
+      if (s.showHw) {
+        ctx.drawImage(
+          s.hwCanvas,
+          cx - w * 0.5 + hwBox.left * scaleX,
+          cy - h * 0.5 + hwBox.top * scaleY,
+          hwBox.width * scaleX,
+          hwBox.height * scaleY
+        );
       }
-      ctx.stroke();
+      ctx.restore();
     }
+    ctx.restore();
   }
 }

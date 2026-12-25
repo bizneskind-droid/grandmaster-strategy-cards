@@ -1,20 +1,16 @@
 :root {
   --bg-ebony: #0a0807;
   --bg-ebony-mid: #14100d;
-  --card-top: #100d0b;
-  --card-bot: #090706;
   --ivory: #f5ede0;
   --ivory-soft: rgba(242, 232, 217, 0.84);
   --stone: rgba(212, 198, 178, 0.58);
-  --stone-muted: rgba(188, 172, 148, 0.38);
   --brass: #d6b26e;
   --brass-bright: #ebd29d;
   --brass-muted: #9e8255;
   --brass-hairline: rgba(214, 178, 110, 0.22);
   --brass-hairline-soft: rgba(214, 178, 110, 0.12);
-  --card-w: min(352px, calc(100vw - 44px), calc((100svh - 210px) / 1.445));
+  --card-w: min(352px, calc(100vw - 52px), calc((100svh - 216px) / 1.445));
   --card-h: calc(var(--card-w) * 1.445);
-  --card-radius: 24px;
 }
 
 *, *::before, *::after {
@@ -22,31 +18,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html {
-  margin: 0;
-  padding: 0;
-  scroll-behavior: smooth;
-  background: var(--bg-ebony);
-}
-
-body {
+html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100%;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg-ebony);
   color: var(--ivory);
   font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 
 /* === SHARED TOP-RIGHT EDITORIAL CONTROLS === */
 .topbar-controls {
   position: fixed;
-  top: max(22px, env(safe-area-inset-top));
-  right: max(26px, env(safe-area-inset-right));
-  z-index: 60;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  z-index: 80;
   display: inline-flex;
   align-items: center;
   gap: 18px;
@@ -154,23 +144,56 @@ body {
   outline-offset: 4px;
 }
 
-/* === SECTION 1: MAIN CARD STAGE (native document flow, 100svh) === */
-.stage {
-  position: relative;
+/* === TWO-SCREEN VERTICAL TRANSITION SHELL (Card <-> Biography) === */
+.app-shell {
+  position: fixed;
+  inset: 0;
   width: 100%;
-  min-height: 100svh;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-ebony);
+}
+
+.view-track {
+  width: 100%;
+  height: 200%;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell[data-view="bio"] .view-track {
+  transform: translate3d(0, -50%, 0);
+}
+
+.view-track.is-dragging-v {
+  transition: none;
+}
+
+.view-pane {
+  width: 100%;
+  height: 50%;
+  flex: 0 0 50%;
+  position: relative;
+}
+
+/* === VIEW 1: MAIN CURVED 3D CARD STAGE === */
+.stage {
   display: grid;
-  grid-template-rows: minmax(42px, 1fr) auto minmax(112px, 1fr);
+  grid-template-rows: minmax(42px, 1fr) auto minmax(114px, 1fr);
   align-items: center;
   justify-items: center;
   padding:
-    max(18px, env(safe-area-inset-top))
-    max(22px, env(safe-area-inset-right))
-    max(22px, env(safe-area-inset-bottom))
-    max(22px, env(safe-area-inset-left));
+    max(16px, env(safe-area-inset-top))
+    0
+    max(20px, env(safe-area-inset-bottom))
+    0;
   background: radial-gradient(ellipse 72% 62% at 50% 44%, var(--bg-ebony-mid) 0%, #0d0a08 46%, var(--bg-ebony) 100%);
   overflow: hidden;
   user-select: none;
+  touch-action: none;
 }
 
 .ambient-glow {
@@ -179,7 +202,7 @@ body {
   pointer-events: none;
   background: radial-gradient(
     circle 420px at var(--glow-x, 50%) var(--glow-y, 44%),
-    rgba(214, 178, 110, 0.08),
+    rgba(214, 178, 110, 0.085),
     rgba(138, 102, 50, 0.03) 42%,
     transparent 74%
   );
@@ -187,13 +210,12 @@ body {
   z-index: 0;
 }
 
-/* === 3D CYLINDER CAROUSEL STAGE === */
+/* === WEBGL CURVED CYLINDER DECK === */
 .carousel-stage {
   grid-row: 2;
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 1120px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,358 +224,72 @@ body {
 .deck-viewport {
   position: relative;
   width: 100%;
-  height: calc(var(--card-h) + 32px);
+  height: calc(var(--card-h) + 64px);
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 1050px;
-  perspective-origin: 50% 50%;
   cursor: grab;
-  /* Native vertical scroll down to biography + horizontal swipe for cards! */
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .deck-viewport.is-dragging {
   cursor: grabbing;
 }
 
-.card-slot {
+.card-shadow {
   position: absolute;
-  width: var(--card-w);
-  height: var(--card-h);
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
-  pointer-events: none;
-  backface-visibility: hidden;
-}
-
-.card-slot.is-center {
-  pointer-events: auto;
-  z-index: 5;
-}
-
-/* === MATTE EBONY & ANTIQUE BRASS CARD === */
-.metal-card {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--card-radius);
-  transform-style: preserve-3d;
-  will-change: transform;
+  width: calc(var(--card-w) * 0.9);
+  height: calc(var(--card-h) * 0.9);
+  border-radius: 28px;
   box-shadow:
-    0 32px 66px -20px rgba(0, 0, 0, 0.92),
-    0 12px 26px -10px rgba(0, 0, 0, 0.78),
-    0 0 1px rgba(214, 178, 110, 0.16);
-}
-
-.card-bevel {
-  position: absolute;
-  inset: -1px;
-  border-radius: calc(var(--card-radius) + 1px);
-  padding: 1px;
-  background:
-    radial-gradient(
-      260px circle at var(--spec-x, 50%) var(--spec-y, 30%),
-      rgba(235, 206, 148, calc(0.22 + var(--tilt-mag, 0) * 0.72)) 0%,
-      rgba(194, 152, 84, calc(0.14 + var(--tilt-mag, 0) * 0.34)) 32%,
-      rgba(168, 134, 82, 0.12) 60%,
-      rgba(120, 94, 58, 0.06) 100%
-    );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
+    0 34px 72px -12px rgba(0, 0, 0, 0.92),
+    0 16px 32px -8px rgba(0, 0, 0, 0.78);
   pointer-events: none;
-  z-index: 20;
-}
-
-.card-surface {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--card-radius);
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bot) 100%);
-  isolation: isolate;
-}
-
-/* Layer 1: High-performance WebGL micro-etched antique brass guilloché */
-.foil-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
   z-index: 1;
+  transition: opacity 0.2s ease;
 }
 
-/* Layer 2: Stamped antique brass chess emblems (2 left, 3 right) */
-.foil-emblems {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  transform: translate3d(calc(var(--tx, 0) * -3px), calc(var(--ty, 0) * -3px), 0);
-}
-
-.emblem-col {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.emblem-left {
-  top: 52px;
-  left: 17px;
-  gap: 14px;
-}
-
-.emblem-right {
-  top: 50px;
-  right: 17px;
-  gap: 12px;
-}
-
-.foil-emblem {
-  width: 31px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  color: hsl(calc(40 + var(--tx, 0) * 6), 58%, calc(72% + var(--tilt-mag, 0) * 8%));
-  filter: drop-shadow(0 1px 4px rgba(8, 6, 4, 0.92));
-  opacity: 0.94;
-}
-
-.foil-emblem svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.emblem-left .foil-emblem:nth-child(1) {
-  width: 34px;
-  height: 27px;
-}
-
-.emblem-left .foil-emblem:nth-child(2) {
-  width: 34px;
-  height: 26px;
-  opacity: 0.88;
-}
-
-.emblem-right .foil-emblem:nth-child(1) {
-  width: 31px;
-  height: 31px;
-}
-
-.emblem-right .foil-emblem:nth-child(2) {
-  width: 29px;
-  height: 29px;
-  opacity: 0.9;
-}
-
-.emblem-right .foil-emblem:nth-child(3) {
-  width: 28px;
-  height: 28px;
-  opacity: 0.84;
-}
-
-/* Layer 3: Heroic bold warm silver-sepia intaglio portrait (full scale like reference!) */
-.portrait-wrap {
-  position: absolute;
-  left: 50%;
-  top: 6px;
-  width: 108%;
-  height: 82%;
-  transform: translate3d(calc(-50% + var(--tx, 0) * 4.5px), calc(var(--ty, 0) * 3.5px), 0);
-  z-index: 4;
-  pointer-events: none;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
-
-.portrait-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-  -webkit-user-drag: none;
-}
-
-/* Smooth lower ebony vignette so Elo & handwriting sit on deep matte black */
-.card-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(9, 7, 6, 0.34) 0%,
-      rgba(9, 7, 6, 0) 14%,
-      rgba(9, 7, 6, 0) 53%,
-      rgba(9, 7, 6, 0.78) 69%,
-      rgba(9, 7, 6, 0.97) 80%,
-      #090706 100%
-    );
-}
-
-/* Interactive warm champagne-brass sheen (quiet at rest) */
-.card-glare {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: calc(0.10 + var(--tilt-mag, 0) * 0.44);
-  background:
-    radial-gradient(
-      240px circle at var(--spec-x, 50%) var(--spec-y, 30%),
-      rgba(240, 214, 158, 0.22) 0%,
-      rgba(214, 178, 110, 0.08) 38%,
-      transparent 72%
-    ),
-    linear-gradient(
-      calc(126deg + var(--tx, 0) * 30deg),
-      transparent 28%,
-      rgba(248, 232, 198, 0.055) 48%,
-      rgba(214, 178, 110, 0.065) 53%,
-      transparent 70%
-    );
-}
-
-/* Layer 5: Crisp card typography */
-.card-city {
-  position: absolute;
-  top: 20px;
-  left: 22px;
-  right: 22px;
-  z-index: 14;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: rgba(235, 216, 180, 0.84);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.card-bottom {
-  position: absolute;
-  left: 22px;
-  right: 40px;
-  bottom: 18px;
-  z-index: 14;
-  pointer-events: none;
-}
-
-.card-stat-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 2px;
-}
-
-.card-elo {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(42px, 12vw, 52px);
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--ivory);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.72);
-}
-
-.card-elo-unit {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11.5px;
-  font-weight: 400;
-  letter-spacing: 0.05em;
-  color: rgba(214, 194, 162, 0.64);
-  white-space: nowrap;
-}
-
-.handwriting-wrap {
-  width: 100%;
-  height: 48px;
-  margin-top: 2px;
-}
-
-.handwriting-canvas {
+.deck-canvas {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.card-edge-tag {
-  position: absolute;
-  right: 14px;
-  bottom: 22px;
-  z-index: 14;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(218, 194, 148, 0.56);
-  white-space: nowrap;
-  max-height: 220px;
-  pointer-events: none;
-}
-
-.pointer-halo {
-  position: absolute;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 1.25px solid rgba(235, 210, 158, 0.36);
-  background: radial-gradient(circle, rgba(235, 210, 158, 0.12), rgba(235, 210, 158, 0.02) 70%);
-  transform: translate(-50%, -50%) scale(0.76);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 18;
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.pointer-halo.is-visible {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  touch-action: none;
 }
 
 /* === DESKTOP NAV CHEVRONS === */
 .nav-arrow {
-  position: relative;
-  z-index: 15;
-  width: 40px;
-  height: 40px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
-  color: rgba(214, 178, 110, 0.42);
+  color: rgba(214, 178, 110, 0.44);
   display: grid;
   place-items: center;
   cursor: pointer;
-  flex-shrink: 0;
   transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.nav-prev {
+  left: max(18px, calc(50% - 340px));
+}
+
+.nav-next {
+  right: max(18px, calc(50% - 340px));
 }
 
 .nav-arrow:hover {
   color: var(--ivory);
-  transform: scale(1.08);
+  transform: translateY(-50%) scale(1.08);
 }
 
 .nav-arrow:active {
-  transform: scale(0.94);
+  transform: translateY(-50%) scale(0.94);
 }
 
 .nav-arrow svg {
@@ -573,7 +309,7 @@ body {
   text-align: center;
   width: 100%;
   max-width: 420px;
-  padding-top: 8px;
+  padding: 6px 20px 0;
 }
 
 .gm-caption {
@@ -654,10 +390,10 @@ body {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border: 0;
   background: transparent;
-  color: var(--brass-muted);
+  color: var(--brass);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10.5px;
   font-weight: 500;
@@ -668,7 +404,7 @@ body {
 }
 
 .bio-cue:hover {
-  color: var(--brass-bright);
+  color: var(--ivory);
   transform: translateY(1px);
 }
 
@@ -677,32 +413,37 @@ body {
   height: 14px;
 }
 
-/* === SECTION 2: CLEAN EDITORIAL BIOGRAPHY (native smooth scroll!) === */
+/* === VIEW 2: DEDICATED EDITORIAL BIOGRAPHY SCREEN === */
 .bio-view {
-  position: relative;
-  width: 100%;
-  min-height: 100svh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   background: linear-gradient(180deg, #0b0807 0%, #110d0b 24%, #0b0907 100%);
   border-top: 1px solid var(--brass-hairline-soft);
 }
 
-.bio-container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: max(36px, env(safe-area-inset-top)) 28px max(64px, env(safe-area-inset-bottom));
-}
-
-.bio-top-row {
+.bio-sticky-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  padding:
+    max(18px, env(safe-area-inset-top))
+    140px
+    14px
+    max(24px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, rgba(11, 8, 7, 0.94) 55%, rgba(11, 8, 7, 0) 100%);
   display: flex;
   align-items: center;
-  margin-bottom: 34px;
 }
 
 .bio-back-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 2px;
+  padding: 6px 4px;
   border: 0;
   background: transparent;
   color: var(--brass);
@@ -723,6 +464,12 @@ body {
 .bio-back-btn svg {
   width: 14px;
   height: 14px;
+}
+
+.bio-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px 28px max(68px, env(safe-area-inset-bottom));
 }
 
 .bio-hero {
@@ -930,15 +677,11 @@ body {
 }
 
 /* === RESPONSIVE === */
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .topbar-controls {
     top: max(16px, env(safe-area-inset-top));
     right: 16px;
     gap: 14px;
-  }
-
-  .stage {
-    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
   }
 
   .nav-arrow {
@@ -953,8 +696,12 @@ body {
     width: 24px;
   }
 
+  .bio-sticky-bar {
+    padding: max(16px, env(safe-area-inset-top)) 124px 12px 18px;
+  }
+
   .bio-container {
-    padding: max(24px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom));
+    padding: 10px 20px max(52px, env(safe-area-inset-bottom));
   }
 
   .bio-meta-strip {
@@ -999,24 +746,5 @@ body {
     grid-column: 1 / -1;
     order: 3;
     padding-top: 8px;
-  }
-}
-
-@media (max-width: 380px) {
-  .card-city {
-    letter-spacing: 0.105em;
-  }
-
-  .card-bottom {
-    left: 20px;
-    right: 34px;
-    bottom: 16px;
-  }
-
-  .card-edge-tag {
-    right: 12px;
-    bottom: 20px;
-    font-size: 8.5px;
-    letter-spacing: 0.14em;
   }
 }

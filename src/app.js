@@ -1,5 +1,5 @@
 import { GRANDMASTERS, FOIL_GLYPHS, UI_COPY } from './data.js';
-import { FoilRenderer } from './foil-shader.js';
+import { CurvedDeckRenderer } from './foil-shader.js';
 import { HandwritingReveal } from './handwriting.js';
 import { TactileAudio } from './audio.js';
 
@@ -15,36 +15,56 @@ class ChessCardsApp {
   constructor() {
     this.index = 0;
     this.lang = this._detectInitialLang();
+    this.view = 'card'; // 'card' | 'bio'
     this.audio = new TactileAudio();
     this._rafId = null;
+    this._tick = this._tick.bind(this);
+    this._transitionLockUntil = 0;
 
-    // Cached card dimensions (never call getBoundingClientRect inside render loop!)
+    // Cached layout dimensions
+    this.vpW = window.innerWidth;
+    this.vpH = 540;
     this.cardW = 340;
     this.cardH = 490;
 
-    // Dead-flat & motionless at rest
+    // Dead-flat & motionless at rest; responds immediately to both touch and mouse
     this.tilt = { x: 0, y: 0 };
     this.targetTilt = { x: 0, y: 0 };
-    this.isPointerOnCard = false;
+    this.haloPos = { x: 0.5, y: 0.5 };
+    this.haloAlpha = 0;
+    this.haloTargetAlpha = 0;
+    this.isMouseHoveringCard = false;
 
-    // 3D convex cylinder carousel state (matches ref.mp4)
+    // Swipe & gesture state
     this.swipe = {
+      offset: 0,
+      velOffset: 0,
+      targetOffset: 0,
+    };
+
+    this.gesture = {
       active: false,
       pointerId: null,
+      pointerType: 'touch',
+      inCard: false,
+      mode: null, // 'tilt' | 'swipe' | 'bio-open' | null
       startX: 0,
       startY: 0,
       lastX: 0,
+      lastY: 0,
       lastTime: 0,
-      velocity: 0,
-      offset: 0,         // live normalized cylinder position (-1..+1)
-      velOffset: 0,      // spring velocity for crisp settle
-      targetOffset: 0,
-      lockedAxis: null,  // 'swipe' | 'tilt' | null
+      vx: 0,
+      vy: 0,
+      holdTimer: null,
     };
 
-    // Card Stage DOM
+    // Shell & Card Stage DOM
+    this.appShell = document.getElementById('app-shell');
+    this.viewTrack = document.getElementById('view-track');
     this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
+    this.cardShadow = document.getElementById('card-shadow');
+    this.deckCanvas = document.getElementById('deck-canvas');
     this.ambientGlow = document.getElementById('ambient-glow');
     this.gmCaption = document.getElementById('gm-caption');
     this.gmName = document.getElementById('gm-name');
@@ -57,7 +77,7 @@ class ChessCardsApp {
     this.navPrev = document.getElementById('nav-prev');
     this.navNext = document.getElementById('nav-next');
 
-    // Biography DOM (clean: no photo, no signature game)
+    // Biography DOM (no photo, no signature game)
     this.bioView = document.getElementById('bio-view');
     this.bioBackTop = document.getElementById('bio-back-top');
     this.bioBackTopLabel = document.getElementById('bio-back-top-label');
@@ -84,37 +104,40 @@ class ChessCardsApp {
     this.bioNextLabel = document.getElementById('bio-next-label');
     this.bioNextName = document.getElementById('bio-next-name');
 
-    // 3 recycled physical card slots: prev (-1), active (0), next (+1)
-    this.slots = [-1, 0, 1].map((rel) => {
-      const el = this.viewport.querySelector(`.card-slot[data-slot="${rel}"]`);
-      return this._createCardSlot(el, rel);
+    // Unified WebGL Curved Cylinder Renderer
+    this.renderer = new CurvedDeckRenderer(this.deckCanvas, FOIL_GLYPHS);
+    this.renderer.setAssetReadyCallback(() => {
+      clearTimeout(this._rebakeTimer);
+      this._rebakeTimer = setTimeout(() => {
+        this._rebakeAllOverlays();
+        this._renderScene();
+      }, 24);
     });
+    this.renderer.preloadPortraits(GRANDMASTERS);
+
+    // 3 recycled card texture slots: prev (-1), active (0), next (+1)
+    this.slots = [-1, 0, 1].map((rel) => this._createSlot(rel));
 
     this._buildRail();
     this._measureAndResize();
     this._bindEvents();
     this._syncLanguageUI();
-    this._syncAllSlots({ animateQuote: false });
+    this._syncAllSlots({ animateQuote: false, keepSideQuotes: false });
     this._syncBio();
     this._renderScene();
 
-    // Preload portraits silently
-    GRANDMASTERS.forEach((gm) => {
-      const img = new Image();
-      img.src = gm.portrait;
-    });
-
-    // Wait for Caveat font before running initial handwriting reveal
-    const startQuote = () => {
+    // Re-bake crisp overlays & run initial Caveat handwriting reveal once web fonts finish loading
+    const onFontsReady = () => {
+      this._rebakeAllOverlays();
+      this.slots[1].showHw = true;
       this.slots[1].handwriting.setText(GRANDMASTERS[this.index][this.lang].quote, { instant: false });
+      this._renderScene();
     };
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(startQuote);
+      document.fonts.ready.then(onFontsReady);
     } else {
-      setTimeout(startQuote, 180);
+      setTimeout(onFontsReady, 220);
     }
-
-    this._tick = this._tick.bind(this);
   }
 
   _detectInitialLang() {
@@ -125,114 +148,112 @@ class ChessCardsApp {
     return 'en';
   }
 
+  _createSlot(rel) {
+    const overlayCanvas = document.createElement('canvas');
+    const hwCanvas = document.createElement('canvas');
+    const slot = {
+      rel,
+      gmIndex: -1,
+      gmId: null,
+      renderedLang: null,
+      seed: 1.0,
+      brassTone: 0.0,
+      showHw: rel === 0,
+      overlayCanvas,
+      hwCanvas,
+      overlayTex: this.renderer.createTexture(),
+      hwTex: this.renderer.createTexture(),
+      uploadedHwVersion: -1,
+      handwriting: null,
+    };
+
+    slot.handwriting = new HandwritingReveal(hwCanvas, {
+      onFrame: () => {
+        if (this.view === 'card') this._wake();
+      },
+    });
+    return slot;
+  }
+
   _measureAndResize() {
-    const center = this.slots[1];
-    const w = center.cardEl.offsetWidth || 340;
-    const h = center.cardEl.offsetHeight || Math.round(w * 1.445);
-    this.cardW = w;
-    this.cardH = h;
+    const vpRect = this.viewport.getBoundingClientRect();
+    const vpW = Math.max(280, Math.round(vpRect.width || window.innerWidth));
+    const vpH = Math.max(360, Math.round(vpRect.height || window.innerHeight * 0.65));
+
+    const maxFromW = window.innerWidth - 52;
+    const maxFromH = (window.innerHeight - 216) / 1.445;
+    const cardW = Math.max(220, Math.min(352, Math.round(Math.min(maxFromW, maxFromH))));
+    const cardH = Math.round(cardW * 1.445);
+
+    this.vpW = vpW;
+    this.vpH = vpH;
+    this.cardW = cardW;
+    this.cardH = cardH;
+    this.renderer.resize(vpW, vpH, cardW, cardH);
+
+    const hwBox = this.renderer.getHandwritingBox();
     for (let i = 0; i < this.slots.length; i++) {
-      this.slots[i].foil.resize(w, h);
+      this.slots[i].handwriting.resize(hwBox.width, hwBox.height);
     }
   }
 
-  _createCardSlot(slotEl, rel) {
-    slotEl.innerHTML = `
-      <article class="metal-card">
-        <div class="card-bevel" aria-hidden="true"></div>
-        <div class="card-surface">
-          <canvas class="foil-canvas" aria-hidden="true"></canvas>
-          <div class="foil-emblems" aria-hidden="true">
-            <div class="emblem-col emblem-left"></div>
-            <div class="emblem-col emblem-right"></div>
-          </div>
-          <div class="portrait-wrap">
-            <img class="portrait-img" alt="" draggable="false" />
-          </div>
-          <div class="card-vignette" aria-hidden="true"></div>
-          <div class="card-glare" aria-hidden="true"></div>
-          <div class="card-city"></div>
-          <div class="card-bottom">
-            <div class="card-stat-row">
-              <span class="card-elo"></span>
-              <span class="card-elo-unit"></span>
-            </div>
-            <div class="handwriting-wrap">
-              <canvas class="handwriting-canvas"></canvas>
-            </div>
-          </div>
-          <div class="card-edge-tag"></div>
-          <div class="pointer-halo" aria-hidden="true"></div>
-        </div>
-      </article>
-    `;
-
-    const cardEl = slotEl.querySelector('.metal-card');
-    const foilCanvas = slotEl.querySelector('.foil-canvas');
-    const hwCanvas = slotEl.querySelector('.handwriting-canvas');
-
-    return {
-      rel,
-      slotEl,
-      cardEl,
-      foilCanvas,
-      foil: new FoilRenderer(foilCanvas),
-      handwriting: new HandwritingReveal(hwCanvas),
-      emblemLeft: slotEl.querySelector('.emblem-left'),
-      emblemRight: slotEl.querySelector('.emblem-right'),
-      portraitImg: slotEl.querySelector('.portrait-img'),
-      cityEl: slotEl.querySelector('.card-city'),
-      eloEl: slotEl.querySelector('.card-elo'),
-      eloUnitEl: slotEl.querySelector('.card-elo-unit'),
-      edgeTagEl: slotEl.querySelector('.card-edge-tag'),
-      haloEl: slotEl.querySelector('.pointer-halo'),
-      gmId: null,
-      renderedLang: null,
-    };
+  _rebakeAllOverlays() {
+    const ui = UI_COPY[this.lang];
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (s.gmIndex < 0) continue;
+      const gm = GRANDMASTERS[mod(s.gmIndex, N)];
+      this.renderer.bakeCardOverlay(s.overlayCanvas, gm, this.lang, ui);
+      this.renderer.uploadTexture(s.overlayTex, s.overlayCanvas);
+    }
   }
 
-  _populateSlot(slot, gmIndex, { animateQuote = false } = {}) {
-    const gm = GRANDMASTERS[mod(gmIndex, N)];
+  _populateSlot(slot, gmIndex, { quoteMode = 'blank' } = {}) {
+    const idx = mod(gmIndex, N);
+    const gm = GRANDMASTERS[idx];
     const loc = gm[this.lang];
     const ui = UI_COPY[this.lang];
 
     const changedGm = slot.gmId !== gm.id;
     const changedLang = slot.renderedLang !== this.lang;
 
-    if (changedGm) {
-      slot.gmId = gm.id;
-      slot.portraitImg.src = gm.portrait;
-      slot.portraitImg.alt = loc.name;
-      slot.eloEl.textContent = gm.elo;
-      slot.foil.setConfig(gm.seed, gm.brassTone ?? 0);
-
-      slot.emblemLeft.innerHTML = gm.glyphsLeft
-        .map((k) => `<span class="foil-emblem">${FOIL_GLYPHS[k] || ''}</span>`)
-        .join('');
-      slot.emblemRight.innerHTML = gm.glyphsRight
-        .map((k) => `<span class="foil-emblem">${FOIL_GLYPHS[k] || ''}</span>`)
-        .join('');
-    }
+    slot.gmIndex = idx;
+    slot.gmId = gm.id;
+    slot.renderedLang = this.lang;
+    slot.seed = gm.seed;
+    slot.brassTone = gm.brassTone ?? 0;
 
     if (changedGm || changedLang) {
-      slot.renderedLang = this.lang;
-      slot.portraitImg.alt = loc.name;
-      slot.cityEl.textContent = loc.city;
-      slot.eloUnitEl.textContent = ui[gm.eloType];
-      slot.edgeTagEl.textContent = loc.edgeTag;
+      this.renderer.bakeCardOverlay(slot.overlayCanvas, gm, this.lang, ui);
+      this.renderer.uploadTexture(slot.overlayTex, slot.overlayCanvas);
+    }
 
-      if (slot.rel === 0 && animateQuote) {
-        slot.handwriting.setText(loc.quote, { instant: false });
-      } else {
-        slot.handwriting.setText(loc.quote, { instant: true });
-      }
+    if (quoteMode === 'animate') {
+      slot.showHw = true;
+      slot.handwriting.setText(loc.quote, { instant: false });
+    } else if (quoteMode === 'instant') {
+      slot.showHw = true;
+      slot.handwriting.setText(loc.quote, { instant: true });
+    } else {
+      slot.showHw = false;
+      slot.handwriting.clear();
     }
   }
 
-  _syncAllSlots({ animateQuote = true } = {}) {
-    this._populateSlot(this.slots[0], this.index - 1, { animateQuote: false });
-    this._populateSlot(this.slots[1], this.index, { animateQuote });
-    this._populateSlot(this.slots[2], this.index + 1, { animateQuote: false });
+  _syncAllSlots({ animateQuote = true, outgoingRel = 0 } = {}) {
+    // Outgoing card keeps its already-written quote visible while curving away; incoming card stays blank until it lands!
+    this._populateSlot(this.slots[0], this.index - 1, {
+      quoteMode: outgoingRel === -1 ? 'instant' : 'blank',
+    });
+    this._populateSlot(this.slots[1], this.index, {
+      quoteMode: animateQuote ? 'animate' : 'instant',
+    });
+    this._populateSlot(this.slots[2], this.index + 1, {
+      quoteMode: outgoingRel === 1 ? 'instant' : 'blank',
+    });
+
+    const loc = GRANDMASTERS[this.index][this.lang];
+    this.deckCanvas.setAttribute('aria-label', `${loc.name} — ${loc.bio.title}`);
     this._syncFooter();
   }
 
@@ -344,7 +365,7 @@ class ChessCardsApp {
     this.lang = lang;
     try { localStorage.setItem('gm-cards-lang', lang); } catch (_) {}
     this._syncLanguageUI();
-    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
+    this._syncAllSlots({ animateQuote: this.view === 'card', outgoingRel: 0 });
     this._syncBio();
     this._wake();
   }
@@ -355,13 +376,20 @@ class ChessCardsApp {
     this.audio.playCardSwipe(delta > 0 ? 1 : -1);
 
     this.index = mod(this.index + delta, N);
-    this.swipe.offset = delta > 0 ? Math.min(1, this.swipe.offset + 1) : Math.max(-1, this.swipe.offset - 1);
+    // Keep exact 3D cylinder continuity from mid-drag offset (zero visual pop!)
+    this.swipe.offset = delta > 0
+      ? Math.min(1.02, this.swipe.offset + 1)
+      : Math.max(-1.02, this.swipe.offset - 1);
     this.swipe.targetOffset = 0;
     this.swipe.velOffset = 0;
     this.targetTilt.x = 0;
     this.targetTilt.y = 0;
+    this.haloTargetAlpha = 0;
 
-    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
+    this._syncAllSlots({
+      animateQuote: this.view === 'card',
+      outgoingRel: delta > 0 ? -1 : 1,
+    });
     this._syncBio();
     this._wake();
   }
@@ -374,27 +402,91 @@ class ChessCardsApp {
     const diff = clamped - this.index;
     const dir = diff > 0 ? 1 : -1;
     this.index = clamped;
-    this.swipe.offset = dir * 0.85;
+    this.swipe.offset = dir * 0.92;
     this.swipe.targetOffset = 0;
     this.swipe.velOffset = 0;
     this.targetTilt.x = 0;
     this.targetTilt.y = 0;
+    this.haloTargetAlpha = 0;
 
-    this._syncAllSlots({ animateQuote: window.scrollY < window.innerHeight * 0.4 });
+    this._syncAllSlots({ animateQuote: this.view === 'card', outgoingRel: -dir });
     this._syncBio();
     this._wake();
   }
 
-  scrollToBio() {
+  openBio() {
+    if (this.view === 'bio') return;
+    this.view = 'bio';
+    this._transitionLockUntil = performance.now() + 560;
     this.audio.unlock();
     this.audio.playPageFlip(1);
-    this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    this.bioView.scrollTop = 0;
+    this.bioView.setAttribute('aria-hidden', 'false');
+    this.cardStage.setAttribute('aria-hidden', 'true');
+    this.viewTrack.classList.remove('is-dragging-v');
+    this.viewTrack.style.transform = '';
+    this.appShell.dataset.view = 'bio';
+
+    this.targetTilt.x = 0;
+    this.targetTilt.y = 0;
+    this.haloTargetAlpha = 0;
   }
 
-  scrollToCard() {
+  openCard() {
+    if (this.view === 'card') return;
+    this.view = 'card';
+    this._transitionLockUntil = performance.now() + 560;
     this.audio.unlock();
     this.audio.playPageFlip(-1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    this.bioView.setAttribute('aria-hidden', 'true');
+    this.cardStage.setAttribute('aria-hidden', 'false');
+    this.viewTrack.classList.remove('is-dragging-v');
+    this.viewTrack.style.transform = '';
+    this.appShell.dataset.view = 'card';
+
+    this._wake();
+  }
+
+  _getCardRect() {
+    const vp = this.viewport.getBoundingClientRect();
+    const cx = vp.left + vp.width * 0.5;
+    const cy = vp.top + vp.height * 0.5;
+    return {
+      left: cx - this.cardW * 0.5,
+      top: cy - this.cardH * 0.5,
+      width: this.cardW,
+      height: this.cardH,
+    };
+  }
+
+  _cardPoint(clientX, clientY) {
+    const r = this._getCardRect();
+    const u = (clientX - r.left) / r.width;
+    const v = (clientY - r.top) / r.height;
+    const inside = u >= -0.02 && u <= 1.02 && v >= -0.02 && v <= 1.02;
+    const cu = Math.max(0, Math.min(1, u));
+    const cv = Math.max(0, Math.min(1, v));
+    return {
+      inside,
+      u: cu,
+      v: cv,
+      nx: cu * 2 - 1,
+      ny: cv * 2 - 1,
+    };
+  }
+
+  _applyTiltFromClient(clientX, clientY, showHalo) {
+    const pt = this._cardPoint(clientX, clientY);
+    this.targetTilt.x = pt.nx;
+    this.targetTilt.y = pt.ny;
+    if (showHalo) {
+      this.haloPos.x = pt.u;
+      this.haloPos.y = pt.v;
+      this.haloTargetAlpha = 1;
+    }
+    this._wake();
   }
 
   _bindEvents() {
@@ -413,19 +505,20 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Card & Bio navigation
+    // Buttons for card navigation & Card <-> Bio transition
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
-    this.bioCue.addEventListener('click', () => this.scrollToBio());
-    this.bioBackTop.addEventListener('click', () => this.scrollToCard());
-    this.bioBackBottom.addEventListener('click', () => this.scrollToCard());
+    this.bioCue.addEventListener('click', () => this.openBio());
+    this.bioBackTop.addEventListener('click', () => this.openCard());
+    this.bioBackBottom.addEventListener('click', () => this.openCard());
+
     this.bioPrev.addEventListener('click', () => {
       this.step(-1);
-      this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
     });
     this.bioNext.addEventListener('click', () => {
       this.step(1);
-      this.bioView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     this.deckRail.addEventListener('click', (e) => {
@@ -438,170 +531,318 @@ class ChessCardsApp {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         this.step(1);
+        if (this.view === 'bio') this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         this.step(-1);
-      } else if (e.key === 'Escape' && window.scrollY > 40) {
+        if (this.view === 'bio') this.bioView.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (e.key === 'ArrowDown' && this.view === 'card') {
         e.preventDefault();
-        this.scrollToCard();
+        this.openBio();
+      } else if (e.key === 'Escape' && this.view === 'bio') {
+        e.preventDefault();
+        this.openCard();
+      } else if (e.key === 'ArrowUp' && this.view === 'bio' && this.bioView.scrollTop <= 2) {
+        e.preventDefault();
+        this.openCard();
       }
     });
 
-    // Horizontal trackpad/wheel swipe on card stage (never blocks native vertical scroll!)
-    let wheelXAccum = 0;
-    let wheelCooldown = 0;
+    // Mouse wheel / trackpad on Card Stage: vertical DOWN -> Bio, horizontal -> curved card swipe
+    let cardWheelX = 0;
+    let cardWheelY = 0;
+    let cardWheelCooldown = 0;
     this.cardStage.addEventListener(
       'wheel',
       (e) => {
-        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+        if (this.view !== 'card') return;
+        e.preventDefault();
         const now = performance.now();
-        if (now < wheelCooldown) return;
-        wheelXAccum += e.deltaX;
-        if (Math.abs(wheelXAccum) > 55) {
-          this.step(wheelXAccum > 0 ? 1 : -1);
-          wheelXAccum = 0;
-          wheelCooldown = now + 380;
+        if (now < this._transitionLockUntil || now < cardWheelCooldown) return;
+
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) {
+          cardWheelX += e.deltaX;
+          cardWheelY = 0;
+          if (Math.abs(cardWheelX) > 48) {
+            this.step(cardWheelX > 0 ? 1 : -1);
+            cardWheelX = 0;
+            cardWheelCooldown = now + 380;
+          }
+        } else if (e.deltaY > 0) {
+          cardWheelY += e.deltaY;
+          cardWheelX = 0;
+          if (cardWheelY > 34) {
+            cardWheelY = 0;
+            this.openBio();
+          }
+        } else {
+          cardWheelY = 0;
         }
+      },
+      { passive: false }
+    );
+
+    // Mouse wheel / trackpad on Biography: scroll UP at top (scrollTop <= 2) -> smooth return to Card!
+    let bioWheelUp = 0;
+    this.bioView.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.view !== 'bio') return;
+        const now = performance.now();
+        if (now < this._transitionLockUntil) return;
+        if (e.deltaY < 0 && this.bioView.scrollTop <= 2) {
+          bioWheelUp += -e.deltaY;
+          if (bioWheelUp > 26) {
+            bioWheelUp = 0;
+            e.preventDefault();
+            this.openCard();
+          }
+        } else {
+          bioWheelUp = 0;
+        }
+      },
+      { passive: false }
+    );
+
+    // Native touch pull-down at top of Biography -> interactive slide back to Card!
+    let bioTouch = { active: false, startX: 0, startY: 0, lastY: 0, lastTime: 0, vy: 0, pulling: false };
+    this.bioView.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.view !== 'bio' || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        bioTouch.active = this.bioView.scrollTop <= 2;
+        bioTouch.startX = t.clientX;
+        bioTouch.startY = t.clientY;
+        bioTouch.lastY = t.clientY;
+        bioTouch.lastTime = performance.now();
+        bioTouch.vy = 0;
+        bioTouch.pulling = false;
       },
       { passive: true }
     );
 
-    // Interactive tilt STRICTLY when hovering over the center card (never tilts when cursor is outside!)
-    const centerCard = this.slots[1].cardEl;
-    const centerHalo = this.slots[1].haloEl;
-    const vp = this.viewport;
+    this.bioView.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!bioTouch.active || this.view !== 'bio' || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - bioTouch.startX;
+        const dy = t.clientY - bioTouch.startY;
+        const now = performance.now();
+        const dt = Math.max(8, now - bioTouch.lastTime);
+        bioTouch.vy = (t.clientY - bioTouch.lastY) / dt;
+        bioTouch.lastY = t.clientY;
+        bioTouch.lastTime = now;
 
-    const updateTiltFromEvent = (clientX, clientY, showHalo) => {
-      const rect = centerCard.getBoundingClientRect();
-      if (rect.width < 10) return;
-      const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
-      const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
-      this.targetTilt.x = nx;
-      this.targetTilt.y = ny;
+        if (!bioTouch.pulling) {
+          if (this.bioView.scrollTop > 2 || dy < -4) {
+            bioTouch.active = false;
+            return;
+          }
+          if (dy > 8 && dy > Math.abs(dx) * 1.1) {
+            bioTouch.pulling = true;
+            this.viewTrack.classList.add('is-dragging-v');
+          }
+        }
 
-      if (showHalo) {
-        centerHalo.style.left = `${((nx + 1) * 50).toFixed(1)}%`;
-        centerHalo.style.top = `${((ny + 1) * 50).toFixed(1)}%`;
-        centerHalo.classList.add('is-visible');
+        if (bioTouch.pulling) {
+          e.preventDefault();
+          const pull = Math.max(0, Math.min(window.innerHeight, dy * 0.92));
+          this.viewTrack.style.transform = `translate3d(0, calc(-50% + ${pull.toFixed(1)}px), 0)`;
+        }
+      },
+      { passive: false }
+    );
+
+    const endBioTouch = () => {
+      if (!bioTouch.pulling) {
+        bioTouch.active = false;
+        return;
       }
-      this._wake();
+      const dy = bioTouch.lastY - bioTouch.startY;
+      const vy = bioTouch.vy;
+      bioTouch.active = false;
+      bioTouch.pulling = false;
+      this.viewTrack.classList.remove('is-dragging-v');
+      this.viewTrack.style.transform = '';
+
+      if (dy > 52 || vy > 0.35) {
+        this.openCard();
+      }
     };
+    this.bioView.addEventListener('touchend', endBioTouch, { passive: true });
+    this.bioView.addEventListener('touchcancel', endBioTouch, { passive: true });
 
-    centerCard.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse' && !this.swipe.active) {
-        this.isPointerOnCard = true;
-        updateTiltFromEvent(e.clientX, e.clientY, false);
-      }
-    });
-
-    centerCard.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' && !this.swipe.active) {
-        this.isPointerOnCard = true;
-        updateTiltFromEvent(e.clientX, e.clientY, false);
-      }
-    });
-
-    centerCard.addEventListener('pointerleave', () => {
-      this.isPointerOnCard = false;
-      if (!this.swipe.active) {
+    // Desktop mouse hover tilt strictly scoped to the centered card rect
+    this.cardStage.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || this.view !== 'card' || this.gesture.active) return;
+      if (Math.abs(this.swipe.offset) > 0.06) return;
+      const pt = this._cardPoint(e.clientX, e.clientY);
+      if (pt.inside) {
+        this.isMouseHoveringCard = true;
+        this.targetTilt.x = pt.nx;
+        this.targetTilt.y = pt.ny;
+        this._wake();
+      } else if (this.isMouseHoveringCard) {
+        this.isMouseHoveringCard = false;
         this.targetTilt.x = 0;
         this.targetTilt.y = 0;
-        centerHalo.classList.remove('is-visible');
         this._wake();
       }
     });
 
-    // Horizontal 3D cylinder swipe (leaves native vertical scroll 100% free via touch-action: pan-y!)
-    vp.addEventListener('pointerdown', (e) => {
+    this.cardStage.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse' || this.gesture.active) return;
+      this.isMouseHoveringCard = false;
+      this.targetTilt.x = 0;
+      this.targetTilt.y = 0;
+      this.haloTargetAlpha = 0;
+      this._wake();
+    });
+
+    // Unified Touch + Mouse Press Gestures on Card Stage:
+    // - Touch/press & hold (~170ms) on card -> 360° tactile 3D tilt + brass sheen + ring halo (ref.mp4!)
+    // - Horizontal drag -> curved 3D cylindrical card swipe (ref.mp4!)
+    // - Vertical UP drag -> live slide transition into Biography!
+    this.cardStage.addEventListener('pointerdown', (e) => {
+      if (this.view !== 'card') return;
       if (e.button && e.button !== 0) return;
+      if (e.target.closest('button, .topbar-controls')) return;
+
       this.audio.unlock();
+      const pt = this._cardPoint(e.clientX, e.clientY);
 
-      this.swipe.active = true;
-      this.swipe.pointerId = e.pointerId;
-      this.swipe.startX = e.clientX;
-      this.swipe.startY = e.clientY;
-      this.swipe.lastX = e.clientX;
-      this.swipe.lastTime = performance.now();
-      this.swipe.velocity = 0;
-      this.swipe.lockedAxis = null;
+      clearTimeout(this.gesture.holdTimer);
+      this.gesture.active = true;
+      this.gesture.pointerId = e.pointerId;
+      this.gesture.pointerType = e.pointerType;
+      this.gesture.inCard = pt.inside;
+      this.gesture.mode = null;
+      this.gesture.startX = e.clientX;
+      this.gesture.startY = e.clientY;
+      this.gesture.lastX = e.clientX;
+      this.gesture.lastY = e.clientY;
+      this.gesture.lastTime = performance.now();
+      this.gesture.vx = 0;
+      this.gesture.vy = 0;
 
-      // On mouse press directly on card, show tactile spotlight ring
-      if (e.pointerType === 'mouse' && e.target.closest('.metal-card')) {
-        updateTiltFromEvent(e.clientX, e.clientY, true);
+      if (pt.inside) {
+        this._applyTiltFromClient(e.clientX, e.clientY, true);
+        // Holding finger or mouse on the card for 170ms locks 360° tilt-inspect mode (exact ref.mp4!)
+        this.gesture.holdTimer = setTimeout(() => {
+          if (this.gesture.active && !this.gesture.mode && this.gesture.inCard) {
+            this.gesture.mode = 'tilt';
+            try { this.cardStage.setPointerCapture(this.gesture.pointerId); } catch (_) {}
+          }
+        }, 170);
       }
     });
 
-    vp.addEventListener('pointermove', (e) => {
-      if (!this.swipe.active || e.pointerId !== this.swipe.pointerId) return;
+    this.cardStage.addEventListener('pointermove', (e) => {
+      if (!this.gesture.active || e.pointerId !== this.gesture.pointerId) return;
 
-      const dx = e.clientX - this.swipe.startX;
-      const dy = e.clientY - this.swipe.startY;
+      const dx = e.clientX - this.gesture.startX;
+      const dy = e.clientY - this.gesture.startY;
       const now = performance.now();
-      const dt = Math.max(8, now - this.swipe.lastTime);
-      this.swipe.velocity = (e.clientX - this.swipe.lastX) / dt;
-      this.swipe.lastX = e.clientX;
-      this.swipe.lastTime = now;
+      const dt = Math.max(8, now - this.gesture.lastTime);
+      this.gesture.vx = (e.clientX - this.gesture.lastX) / dt;
+      this.gesture.vy = (e.clientY - this.gesture.lastY) / dt;
+      this.gesture.lastX = e.clientX;
+      this.gesture.lastY = e.clientY;
+      this.gesture.lastTime = now;
 
-      if (!this.swipe.lockedAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        if (Math.abs(dx) > Math.abs(dy) * 1.1) {
-          this.swipe.lockedAxis = 'swipe';
-          vp.classList.add('is-dragging');
-          try { vp.setPointerCapture(e.pointerId); } catch (_) {}
-        } else {
-          // Vertical gesture: release immediately so browser handles silky native vertical scroll!
-          this.swipe.active = false;
-          this.swipe.lockedAxis = null;
+      if (!this.gesture.mode) {
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 11) {
+          if (this.gesture.inCard) {
+            this._applyTiltFromClient(e.clientX, e.clientY, true);
+          }
+          return;
+        }
+
+        clearTimeout(this.gesture.holdTimer);
+        if (Math.abs(dx) > Math.abs(dy) * 1.05) {
+          this.gesture.mode = 'swipe';
+          this.viewport.classList.add('is-dragging');
           this.targetTilt.x = 0;
           this.targetTilt.y = 0;
-          centerHalo.classList.remove('is-visible');
+          this.haloTargetAlpha = 0;
+          try { this.cardStage.setPointerCapture(e.pointerId); } catch (_) {}
+        } else if (dy < -11) {
+          this.gesture.mode = 'bio-open';
+          this.viewTrack.classList.add('is-dragging-v');
+          this.targetTilt.x = 0;
+          this.targetTilt.y = 0;
+          this.haloTargetAlpha = 0;
+          try { this.cardStage.setPointerCapture(e.pointerId); } catch (_) {}
           this._wake();
+        } else if (this.gesture.inCard) {
+          this.gesture.mode = 'tilt';
+          try { this.cardStage.setPointerCapture(e.pointerId); } catch (_) {}
+        } else {
+          this.gesture.active = false;
           return;
         }
       }
 
-      if (this.swipe.lockedAxis === 'swipe') {
-        this.swipe.offset = Math.max(-1.15, Math.min(1.15, dx / (this.cardW * 0.88)));
-        this.targetTilt.x = 0;
-        this.targetTilt.y = 0;
-        centerHalo.classList.remove('is-visible');
+      if (this.gesture.mode === 'tilt') {
+        this._applyTiltFromClient(e.clientX, e.clientY, true);
+      } else if (this.gesture.mode === 'swipe') {
+        this.swipe.offset = Math.max(-1.18, Math.min(1.18, dx / (this.cardW * 0.84)));
         this._wake();
-      } else if (e.pointerType === 'mouse' && this.isPointerOnCard) {
-        updateTiltFromEvent(e.clientX, e.clientY, true);
+      } else if (this.gesture.mode === 'bio-open') {
+        const dragY = Math.max(-window.innerHeight, Math.min(0, dy));
+        this.viewTrack.style.transform = `translate3d(0, ${dragY.toFixed(1)}px, 0)`;
       }
     });
 
-    const endDrag = (e) => {
-      if (!this.swipe.active || e.pointerId !== this.swipe.pointerId) return;
-      const axis = this.swipe.lockedAxis;
-      this.swipe.active = false;
-      this.swipe.lockedAxis = null;
-      vp.classList.remove('is-dragging');
-      centerHalo.classList.remove('is-visible');
+    const endGesture = (e) => {
+      if (!this.gesture.active || e.pointerId !== this.gesture.pointerId) return;
+      clearTimeout(this.gesture.holdTimer);
+      const mode = this.gesture.mode;
+      const dy = this.gesture.lastY - this.gesture.startY;
+      const vx = this.gesture.vx;
+      const vy = this.gesture.vy;
 
-      if (axis === 'swipe') {
+      this.gesture.active = false;
+      this.gesture.mode = null;
+      this.viewport.classList.remove('is-dragging');
+      this.haloTargetAlpha = 0;
+
+      if (mode === 'swipe') {
         const off = this.swipe.offset;
-        const vel = this.swipe.velocity;
-        if (off < -0.20 || vel < -0.40) {
+        if (off < -0.18 || vx < -0.35) {
           this.step(1);
-        } else if (off > 0.20 || vel > 0.40) {
+        } else if (off > 0.18 || vx > 0.35) {
           this.step(-1);
         } else {
           this.swipe.targetOffset = 0;
           this._wake();
         }
-      } else if (!this.isPointerOnCard) {
+      } else if (mode === 'bio-open') {
+        this.viewTrack.classList.remove('is-dragging-v');
+        this.viewTrack.style.transform = '';
+        if (dy < -56 || vy < -0.35) {
+          this.openBio();
+        }
+      }
+
+      if (e.pointerType !== 'mouse' || !this.isMouseHoveringCard) {
         this.targetTilt.x = 0;
         this.targetTilt.y = 0;
-        this._wake();
       }
+      this._wake();
     };
 
-    vp.addEventListener('pointerup', endDrag);
-    vp.addEventListener('pointercancel', endDrag);
+    this.cardStage.addEventListener('pointerup', endGesture);
+    this.cardStage.addEventListener('pointercancel', endGesture);
 
     window.addEventListener('resize', () => {
       this._measureAndResize();
-      this.slots[1].handwriting.setText(GRANDMASTERS[this.index][this.lang].quote, { instant: true });
+      this._rebakeAllOverlays();
+      const gm = GRANDMASTERS[this.index][this.lang];
+      this.slots[1].handwriting.setText(gm.quote, { instant: true });
       this._renderScene();
     });
   }
@@ -616,21 +857,28 @@ class ChessCardsApp {
     this._rafId = null;
 
     // Smooth critically damped tilt settle
-    const tiltEase = this.isPointerOnCard ? 0.16 : 0.14;
+    const tiltEase = (this.gesture.mode === 'tilt' || this.isMouseHoveringCard) ? 0.20 : 0.14;
     this.tilt.x += (this.targetTilt.x - this.tilt.x) * tiltEase;
     this.tilt.y += (this.targetTilt.y - this.tilt.y) * tiltEase;
 
-    // Crisp damped spring for 3D cylinder carousel rotation (fast, silky, zero sluggishness)
-    if (!this.swipe.active) {
-      const force = (this.swipe.targetOffset - this.swipe.offset) * 0.20;
-      this.swipe.velOffset = (this.swipe.velOffset + force) * 0.68;
+    // Smooth touch halo fade
+    this.haloAlpha += (this.haloTargetAlpha - this.haloAlpha) * 0.22;
+    if (Math.abs(this.haloTargetAlpha - this.haloAlpha) < 0.004) {
+      this.haloAlpha = this.haloTargetAlpha;
+    }
+
+    // Silky spring for curved cylinder transition (~420ms sculptural arc, matching ref.mp4 tempo)
+    const isSwiping = this.gesture.active && this.gesture.mode === 'swipe';
+    if (!isSwiping) {
+      const force = (this.swipe.targetOffset - this.swipe.offset) * 0.145;
+      this.swipe.velOffset = (this.swipe.velOffset + force) * 0.72;
       this.swipe.offset += this.swipe.velOffset;
     }
 
     const tiltDiff = Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y);
     const offDiff = Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset);
 
-    if (!this.swipe.active && offDiff < 0.0012) {
+    if (!isSwiping && offDiff < 0.0012) {
       this.swipe.offset = this.swipe.targetOffset;
       this.swipe.velOffset = 0;
     }
@@ -647,9 +895,10 @@ class ChessCardsApp {
     this._renderScene();
 
     const needsMore =
-      this.swipe.active ||
+      isSwiping ||
       Math.hypot(this.targetTilt.x - this.tilt.x, this.targetTilt.y - this.tilt.y) >= 0.0008 ||
-      Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012;
+      Math.abs(this.swipe.targetOffset - this.swipe.offset) + Math.abs(this.swipe.velOffset) >= 0.0012 ||
+      Math.abs(this.haloTargetAlpha - this.haloAlpha) >= 0.004;
 
     if (needsMore) {
       this._rafId = requestAnimationFrame(this._tick);
@@ -657,50 +906,32 @@ class ChessCardsApp {
   }
 
   _renderScene() {
-    const offset = this.swipe.offset;
-    // Convex 3D cylindrical wheel radius behind the deck (exact ref.mp4 circular 3D drum!)
-    const radius = this.cardW * 1.18;
+    // Re-upload any handwriting canvas that advanced a stroke frame (zero cost once reveal finishes!)
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (s.uploadedHwVersion !== s.handwriting.version) {
+        s.uploadedHwVersion = s.handwriting.version;
+        this.renderer.uploadTexture(s.hwTex, s.hwCanvas);
+      }
+    }
 
     const tiltMag = Math.min(1, Math.hypot(this.tilt.x, this.tilt.y));
     this.ambientGlow.style.setProperty('--glow-x', `${(50 + this.tilt.x * 16).toFixed(1)}%`);
     this.ambientGlow.style.setProperty('--glow-y', `${(44 + this.tilt.y * 12).toFixed(1)}%`);
-    this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.42).toFixed(3));
+    this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.44).toFixed(3));
 
-    for (let i = 0; i < this.slots.length; i++) {
-      const s = this.slots[i];
-      const pos = s.rel + offset;
-      const dist = Math.abs(pos);
+    // Gently fade floor shadow behind center card while curving away
+    const shadowAlpha = Math.max(0, 1 - Math.abs(this.swipe.offset) * 2.2);
+    this.cardShadow.style.opacity = shadowAlpha.toFixed(3);
 
-      const visible = dist < 1.25;
-      s.slotEl.style.visibility = visible ? 'visible' : 'hidden';
-      if (!visible) continue;
-
-      // Exact convex 3D cylinder wrap:
-      // pos < 0 -> rotateY(-56deg) (left edge recedes into depth, right edge stays near viewer)
-      // pos > 0 -> rotateY(+56deg) (right edge recedes into depth, left edge enters toward viewer)
-      const angleDeg = pos * 56;
-      const opacity = Math.max(0, 1 - Math.pow(dist, 1.65) * 0.86);
-
-      s.slotEl.style.transform = `translate3d(0, 0, ${(-radius).toFixed(1)}px) rotateY(${angleDeg.toFixed(2)}deg) translate3d(0, 0, ${radius.toFixed(1)}px)`;
-      s.slotEl.style.opacity = opacity.toFixed(3);
-
-      // Center card tilts strictly from interactive hover; side cards remain flat on the cylinder face
-      const localTx = s.rel === 0 ? this.tilt.x : 0;
-      const localTy = s.rel === 0 ? this.tilt.y : 0;
-      const localMag = Math.min(1, Math.hypot(localTx, localTy));
-      const rotY = localTx * 13;
-      const rotX = -localTy * 10;
-
-      s.cardEl.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
-      s.cardEl.style.setProperty('--tx', localTx.toFixed(3));
-      s.cardEl.style.setProperty('--ty', localTy.toFixed(3));
-      s.cardEl.style.setProperty('--tilt-mag', localMag.toFixed(3));
-      s.cardEl.style.setProperty('--spec-x', `${(50 + localTx * 44).toFixed(1)}%`);
-      s.cardEl.style.setProperty('--spec-y', `${(34 + localTy * 40).toFixed(1)}%`);
-
-      // Dirty-checked fast WebGL draw (side cards don't redraw during hover tilt!)
-      s.foil.render(localTx, localTy);
-    }
+    this.renderer.renderScene({
+      slots: this.slots,
+      offset: this.swipe.offset,
+      tiltX: this.tilt.x,
+      tiltY: this.tilt.y,
+      haloPos: this.haloPos,
+      haloAlpha: this.haloAlpha,
+    });
   }
 }
 

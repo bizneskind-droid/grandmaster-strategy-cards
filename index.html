@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Fixed quiet top-right controls shared across the page -->
+  <!-- Fixed quiet top-right controls shared across both views -->
   <div class="topbar-controls" aria-label="Display controls">
     <button class="sound-btn" id="sound-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
       <svg class="icon-sound-on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -32,112 +32,118 @@
     </div>
   </div>
 
-  <!-- Section 1: Main 3D Card Stage (full viewport height, normal document flow) -->
-  <section class="stage" id="card-stage" aria-label="Grandmaster strategy card">
-    <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+  <!-- Two-screen animated vertical deck: Card View <-> Biography View -->
+  <div class="app-shell" id="app-shell" data-view="card">
+    <div class="view-track" id="view-track">
 
-    <main class="carousel-stage" id="carousel-stage">
-      <button class="nav-arrow nav-prev" id="nav-prev" type="button" aria-label="Previous grandmaster">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </button>
+      <!-- View 1: Main Curved 3D Card Stage -->
+      <section class="stage view-pane" id="card-stage" aria-label="Grandmaster strategy card">
+        <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
 
-      <div class="deck-viewport" id="deck-viewport">
-        <div class="card-slot" data-slot="-1"></div>
-        <div class="card-slot is-center" data-slot="0"></div>
-        <div class="card-slot" data-slot="1"></div>
-      </div>
+        <main class="carousel-stage" id="carousel-stage">
+          <button class="nav-arrow nav-prev" id="nav-prev" type="button" aria-label="Previous grandmaster">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
 
-      <button class="nav-arrow nav-next" id="nav-next" type="button" aria-label="Next grandmaster">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </button>
-    </main>
+          <div class="deck-viewport" id="deck-viewport">
+            <div class="card-shadow" id="card-shadow" aria-hidden="true"></div>
+            <canvas class="deck-canvas" id="deck-canvas" role="img" aria-label="Magnus Carlsen strategy card"></canvas>
+          </div>
 
-    <footer class="deck-footer">
-      <div class="gm-caption" id="gm-caption">
-        <div class="gm-name" id="gm-name">Magnus Carlsen</div>
-        <div class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</div>
-      </div>
+          <button class="nav-arrow nav-next" id="nav-next" type="button" aria-label="Next grandmaster">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </main>
 
-      <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
+        <footer class="deck-footer">
+          <div class="gm-caption" id="gm-caption">
+            <div class="gm-name" id="gm-name">Magnus Carlsen</div>
+            <div class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</div>
+          </div>
 
-      <button class="bio-cue" id="bio-cue" type="button">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6.2L8 10l4-3.8" />
-        </svg>
-        <span id="bio-cue-label">Biography</span>
-      </button>
-    </footer>
-  </section>
+          <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
 
-  <!-- Section 2: Clean Editorial Biography Dossier (directly below in native smooth scroll) -->
-  <section class="bio-view" id="bio-view" aria-label="Grandmaster biography">
-    <div class="bio-container">
-      <div class="bio-top-row">
-        <button class="bio-back-btn" id="bio-back-top" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-          </svg>
-          <span id="bio-back-top-label">Back to card</span>
-        </button>
-      </div>
-
-      <header class="bio-hero">
-        <div class="bio-title" id="bio-title"></div>
-        <h1 class="bio-name" id="bio-name"></h1>
-      </header>
-
-      <dl class="bio-meta-strip" id="bio-meta-strip">
-        <div class="bio-meta-cell">
-          <dt id="bio-label-years">Years</dt>
-          <dd id="bio-meta-years"></dd>
-        </div>
-        <div class="bio-meta-cell">
-          <dt id="bio-label-origin">Origin</dt>
-          <dd id="bio-meta-origin"></dd>
-        </div>
-        <div class="bio-meta-cell">
-          <dt id="bio-label-elo">Peak Elo</dt>
-          <dd id="bio-meta-elo"></dd>
-        </div>
-        <div class="bio-meta-cell">
-          <dt id="bio-label-style">Playing style</dt>
-          <dd id="bio-meta-style"></dd>
-        </div>
-      </dl>
-
-      <blockquote class="bio-lead" id="bio-lead"></blockquote>
-
-      <div class="bio-prose" id="bio-paragraphs"></div>
-
-      <section class="bio-section" aria-labelledby="bio-milestones-heading">
-        <h2 class="bio-section-heading" id="bio-milestones-heading">Career milestones</h2>
-        <ol class="bio-milestones" id="bio-milestones"></ol>
+          <button class="bio-cue" id="bio-cue" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6.2L8 10l4-3.8" />
+            </svg>
+            <span id="bio-cue-label">Biography</span>
+          </button>
+        </footer>
       </section>
 
-      <footer class="bio-footer">
-        <button class="bio-nav-btn bio-nav-prev" id="bio-prev" type="button">
-          <span class="bio-nav-dir" id="bio-prev-label">Previous dossier</span>
-          <span class="bio-nav-name" id="bio-prev-name"></span>
-        </button>
+      <!-- View 2: Dedicated Editorial Biography Screen (smooth slide in & back) -->
+      <section class="bio-view view-pane" id="bio-view" aria-label="Grandmaster biography" aria-hidden="true">
+        <div class="bio-sticky-bar">
+          <button class="bio-back-btn" id="bio-back-top" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
+            </svg>
+            <span id="bio-back-top-label">Back to card</span>
+          </button>
+        </div>
 
-        <button class="bio-back-btn bio-back-bottom" id="bio-back-bottom" type="button">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
-          </svg>
-          <span id="bio-back-bottom-label">Back to card</span>
-        </button>
+        <div class="bio-container">
+          <header class="bio-hero">
+            <div class="bio-title" id="bio-title"></div>
+            <h1 class="bio-name" id="bio-name"></h1>
+          </header>
 
-        <button class="bio-nav-btn bio-nav-next" id="bio-next" type="button">
-          <span class="bio-nav-dir" id="bio-next-label">Next dossier</span>
-          <span class="bio-nav-name" id="bio-next-name"></span>
-        </button>
-      </footer>
+          <dl class="bio-meta-strip" id="bio-meta-strip">
+            <div class="bio-meta-cell">
+              <dt id="bio-label-years">Years</dt>
+              <dd id="bio-meta-years"></dd>
+            </div>
+            <div class="bio-meta-cell">
+              <dt id="bio-label-origin">Origin</dt>
+              <dd id="bio-meta-origin"></dd>
+            </div>
+            <div class="bio-meta-cell">
+              <dt id="bio-label-elo">Peak Elo</dt>
+              <dd id="bio-meta-elo"></dd>
+            </div>
+            <div class="bio-meta-cell">
+              <dt id="bio-label-style">Playing style</dt>
+              <dd id="bio-meta-style"></dd>
+            </div>
+          </dl>
+
+          <blockquote class="bio-lead" id="bio-lead"></blockquote>
+
+          <div class="bio-prose" id="bio-paragraphs"></div>
+
+          <section class="bio-section" aria-labelledby="bio-milestones-heading">
+            <h2 class="bio-section-heading" id="bio-milestones-heading">Career milestones</h2>
+            <ol class="bio-milestones" id="bio-milestones"></ol>
+          </section>
+
+          <footer class="bio-footer">
+            <button class="bio-nav-btn bio-nav-prev" id="bio-prev" type="button">
+              <span class="bio-nav-dir" id="bio-prev-label">Previous dossier</span>
+              <span class="bio-nav-name" id="bio-prev-name"></span>
+            </button>
+
+            <button class="bio-back-btn bio-back-bottom" id="bio-back-bottom" type="button">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 12.5V3.8M4.2 7.4L8 3.6l3.8 3.8" />
+              </svg>
+              <span id="bio-back-bottom-label">Back to card</span>
+            </button>
+
+            <button class="bio-nav-btn bio-nav-next" id="bio-next" type="button">
+              <span class="bio-nav-dir" id="bio-next-label">Next dossier</span>
+              <span class="bio-nav-name" id="bio-next-name"></span>
+            </button>
+          </footer>
+        </div>
+      </section>
+
     </div>
-  </section>
+  </div>
 
   <script type="module" src="src/app.js"></script>
 </body>
