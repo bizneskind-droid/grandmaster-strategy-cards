@@ -2,6 +2,8 @@ export const UI_COPY = {
   en: {
     brand: 'EBONY & BRASS',
     hint: 'Tilt to catch brass light — swipe or use ← →',
+    desktopHint: 'Click or scroll to read biography · ← → to browse',
+    openBioAria: 'Open biography',
     eloUnit: 'peak elo',
     histEloUnit: 'hist. elo',
     scrollBio: 'Biography',
@@ -21,6 +23,8 @@ export const UI_COPY = {
   ru: {
     brand: 'ЭБЕН И ЛАТУНЬ',
     hint: 'Наклоняйте карту — свайп или ← →',
+    desktopHint: 'Клик или скролл — биография · ← → — колода',
+    openBioAria: 'Открыть биографию',
     eloUnit: 'пик эло',
     histEloUnit: 'ист. эло',
     scrollBio: 'Биография',

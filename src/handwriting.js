@@ -100,7 +100,7 @@ export class HandwritingReveal {
     const chars = Array.from(this.text);
     const maxW = this.cssW - 14;
 
-    let size = 27;
+    let size = Math.min(34, Math.max(27, Math.round(this.cssH * 0.56)));
     while (size > 14) {
       ctx.font = `500 ${size}px 'Caveat', 'Segoe Script', cursive`;
       if (this._measureWithKerning(ctx, chars) <= maxW) break;

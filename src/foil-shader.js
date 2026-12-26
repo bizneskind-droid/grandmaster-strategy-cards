@@ -11,16 +11,16 @@
  */
 
 const TEXT_GLYPH_SPECS = {
-  e4: { text: '1.e4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
-  d4: { text: '1.d4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
-  sicilian: { text: 'c5', font: "italic 700 25px 'Cormorant Garamond', Georgia, serif" },
-  nf3: { text: 'Nf3', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
-  nf6: { text: 'Nf6', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
-  brilliant: { text: '!!', font: "700 27px 'Cormorant Garamond', Georgia, serif" },
-  checkmate: { text: '#', font: "700 26px 'Cormorant Garamond', Georgia, serif" },
-  one_zero: { text: '1–0', font: "700 15px 'JetBrains Mono', monospace" },
-  six_zero: { text: '6–0', font: "700 15px 'JetBrains Mono', monospace" },
-  sacrifice: { text: 'Q×', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
+  e4: { text: '1.e4', size: 22, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  d4: { text: '1.d4', size: 22, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  sicilian: { text: 'c5', size: 25, style: 'italic 700', family: "'Cormorant Garamond', Georgia, serif" },
+  nf3: { text: 'Nf3', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  nf6: { text: 'Nf6', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  brilliant: { text: '!!', size: 27, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  checkmate: { text: '#', size: 26, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  one_zero: { text: '1–0', size: 15, style: '700', family: "'JetBrains Mono', monospace" },
+  six_zero: { text: '6–0', size: 15, style: '700', family: "'JetBrains Mono', monospace" },
+  sacrifice: { text: 'Q×', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
 };
 
 const VERT_SRC = `
@@ -355,6 +355,7 @@ export class CurvedDeckRenderer {
     this.vpH = 540;
     this.cardW = 340;
     this.cardH = 490;
+    this.cardRadius = 26;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.vertCount = 0;
 
@@ -522,6 +523,7 @@ export class CurvedDeckRenderer {
     this.vpH = Math.max(200, vpH);
     this.cardW = Math.max(180, cardW);
     this.cardH = Math.max(260, cardH);
+    this.cardRadius = Math.round(26 * Math.max(1, this.cardW / 352));
 
     const pw = Math.round(this.vpW * this.dpr);
     const ph = Math.round(this.vpH * this.dpr);
@@ -535,10 +537,11 @@ export class CurvedDeckRenderer {
     const W = this.cardW;
     const H = this.cardH;
     const compact = W < 310;
-    const left = compact ? 18 : 22;
-    const right = compact ? 32 : 40;
-    const bottom = compact ? 15 : 18;
-    const height = 48;
+    const s = Math.max(1, W / 352);
+    const left = compact ? 18 : Math.round(22 * s);
+    const right = compact ? 32 : Math.round(40 * s);
+    const bottom = compact ? 15 : Math.round(18 * s);
+    const height = Math.round(48 * s);
     const width = Math.max(150, W - left - right);
     const top = H - bottom - height;
     return {
@@ -581,8 +584,9 @@ export class CurvedDeckRenderer {
 
     const loc = gm[lang];
     const compact = W < 310;
+    const s = Math.max(1, W / 352);
 
-    // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px)
+    // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px * s)
     const portrait = this._portraitImages.get(gm.id);
     if (portrait && portrait.complete && portrait.naturalWidth > 0) {
       const boxW = W * 1.08;
@@ -591,7 +595,7 @@ export class CurvedDeckRenderer {
       const drawW = portrait.naturalWidth * scale;
       const drawH = portrait.naturalHeight * scale;
       const drawX = (W - drawW) * 0.5;
-      const drawY = 6;
+      const drawY = Math.round(6 * s);
       ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
     }
 
@@ -600,12 +604,12 @@ export class CurvedDeckRenderer {
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.shadowColor = 'rgba(8, 6, 4, 0.92)';
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = 5 * s;
       ctx.shadowOffsetY = 1;
 
       const textSpec = TEXT_GLYPH_SPECS[key];
       if (textSpec) {
-        ctx.font = textSpec.font;
+        ctx.font = `${textSpec.style} ${Math.round(textSpec.size * s)}px ${textSpec.family}`;
         ctx.fillStyle = '#dec082';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -619,21 +623,21 @@ export class CurvedDeckRenderer {
       ctx.restore();
     };
 
-    const leftX = 17 + 17;
+    const leftX = 34 * s;
     const leftSizes = [
-      { w: 34, h: 27, y: 52 + 13.5, op: 0.94 },
-      { w: 34, h: 26, y: 52 + 27 + 14 + 13, op: 0.88 },
+      { w: 34 * s, h: 27 * s, y: 65.5 * s, op: 0.94 },
+      { w: 34 * s, h: 26 * s, y: 106 * s, op: 0.88 },
     ];
     gm.glyphsLeft.forEach((k, i) => {
       const spec = leftSizes[i] || leftSizes[1];
       drawEmblem(k, leftX, spec.y, spec.w, spec.h, spec.op);
     });
 
-    const rightX = W - 17 - 15.5;
+    const rightX = W - 32.5 * s;
     const rightSizes = [
-      { w: 31, h: 31, y: 50 + 15.5, op: 0.94 },
-      { w: 29, h: 29, y: 50 + 31 + 12 + 14.5, op: 0.90 },
-      { w: 28, h: 28, y: 50 + 31 + 12 + 29 + 12 + 14, op: 0.84 },
+      { w: 31 * s, h: 31 * s, y: 65.5 * s, op: 0.94 },
+      { w: 29 * s, h: 29 * s, y: 107.5 * s, op: 0.90 },
+      { w: 28 * s, h: 28 * s, y: 148 * s, op: 0.84 },
     ];
     gm.glyphsRight.forEach((k, i) => {
       const spec = rightSizes[i] || rightSizes[2];
@@ -653,45 +657,51 @@ export class CurvedDeckRenderer {
 
     // 4. Top-left City
     ctx.save();
-    ctx.font = `500 ${compact ? 10 : 10.5}px 'JetBrains Mono', monospace`;
+    ctx.font = `500 ${compact ? 10 : +(10.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(235, 216, 180, 0.86)';
     ctx.textBaseline = 'top';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 10 * s;
     ctx.shadowOffsetY = 1;
-    this._fillTrackedText(ctx, loc.city.toUpperCase(), compact ? 18 : 22, 20, compact ? 1.1 : 1.35);
+    this._fillTrackedText(
+      ctx,
+      loc.city.toUpperCase(),
+      compact ? 18 : Math.round(22 * s),
+      Math.round(20 * s),
+      compact ? 1.1 : +(1.35 * s).toFixed(2)
+    );
     ctx.restore();
 
     // 5. Bottom-left Peak Elo + Unit
     const hwBox = this.getHandwritingBox();
-    const statBaselineY = hwBox.top - 8;
-    const eloSize = Math.max(40, Math.min(52, Math.round(W * 0.148)));
+    const statBaselineY = hwBox.top - Math.round(8 * s);
+    const eloSize = Math.max(40, Math.min(64, Math.round(W * 0.148)));
 
     ctx.save();
     ctx.font = `600 ${eloSize}px 'Cormorant Garamond', Georgia, serif`;
     ctx.fillStyle = '#f5ede0';
     ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 16 * s;
     ctx.shadowOffsetY = 2;
-    const leftPad = compact ? 18 : 22;
+    const leftPad = compact ? 18 : Math.round(22 * s);
     ctx.fillText(gm.elo, leftPad, statBaselineY);
     const eloW = ctx.measureText(gm.elo).width;
 
     ctx.shadowBlur = 0;
-    ctx.font = `400 11.5px 'JetBrains Mono', monospace`;
+    ctx.font = `400 ${+(11.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(214, 194, 162, 0.66)';
-    this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + 10, statBaselineY - 1, 0.55);
+    this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + Math.round(10 * s), statBaselineY - 1, +(0.55 * s).toFixed(2));
     ctx.restore();
 
     // 6. Vertical Right Edge Tag (rotated -90deg reading bottom-to-top)
     ctx.save();
-    ctx.translate(W - (compact ? 15 : 18), H - (compact ? 20 : 22));
+    ctx.translate(W - (compact ? 15 : Math.round(18 * s)), H - (compact ? 20 : Math.round(22 * s)));
     ctx.rotate(-Math.PI / 2);
-    ctx.font = `500 ${compact ? 8.5 : 9}px 'JetBrains Mono', monospace`;
+    ctx.font = `500 ${compact ? 8.5 : +(9 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(218, 194, 148, 0.56)';
     ctx.textBaseline = 'middle';
-    this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : 1.45);
+    this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : +(1.45 * s).toFixed(2));
     ctx.restore();
 
     ctx.restore();
@@ -711,7 +721,7 @@ export class CurvedDeckRenderer {
       gl.uniform2f(u.vpSize, this.vpW, this.vpH);
       gl.uniform2f(u.cardSize, this.cardW, this.cardH);
       gl.uniform1f(u.offset, offset);
-      gl.uniform1f(u.radius, 26.0);
+      gl.uniform1f(u.radius, this.cardRadius);
       const hwBox = this.getHandwritingBox();
       gl.uniform4f(u.hwRect, hwBox.uvRect[0], hwBox.uvRect[1], hwBox.uvRect[2], hwBox.uvRect[3]);
       gl.uniform1i(u.cardTex, 0);
@@ -793,7 +803,7 @@ export class CurvedDeckRenderer {
       ctx.globalAlpha = Math.max(0, 1 - dist * 0.85) * deckAlpha;
       ctx.fillStyle = '#0d0a08';
       ctx.beginPath();
-      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, 26 * Math.min(1, scaleX));
+      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, this.cardRadius * Math.min(1, scaleX));
       ctx.fill();
       ctx.clip();
       ctx.drawImage(s.overlayCanvas, cx - w * 0.5, cy - h * 0.5, w, h);

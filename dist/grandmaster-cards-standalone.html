@@ -48,6 +48,77 @@ html, body {
   pointer-events: none;
 }
 
+/* === SHARED TOP-LEFT EDITORIAL COUNTER / BACK CONTROL === */
+.topbar-left {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(24px, env(safe-area-inset-left));
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+.deck-counter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(214, 178, 110, 0.48);
+  user-select: none;
+  transition: opacity 0.24s ease;
+}
+
+.bio-back-btn {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(-6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--brass-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease, color 0.2s ease;
+}
+
+.bio-back-btn svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+
+.bio-back-btn:hover {
+  color: var(--ivory);
+}
+
+.bio-back-btn:hover svg {
+  transform: translateX(-2px);
+}
+
+.topbar-left.is-bio .deck-counter {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topbar-left.is-bio .bio-back-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
 /* === SHARED TOP-RIGHT EDITORIAL CONTROLS === */
 .topbar-controls {
   position: fixed;
@@ -152,6 +223,8 @@ html, body {
 
 .sound-btn:focus-visible,
 .lang-opt:focus-visible,
+.bio-back-btn:focus-visible,
+.gm-caption:focus-visible,
 .nav-arrow:focus-visible,
 .rail-pip:focus-visible {
   outline: 1px solid var(--brass);
@@ -224,6 +297,10 @@ html, body {
   touch-action: none;
 }
 
+.deck-viewport.is-card-hover {
+  cursor: pointer;
+}
+
 .deck-viewport.is-dragging {
   cursor: grabbing;
 }
@@ -232,7 +309,7 @@ html, body {
   position: absolute;
   width: calc(var(--card-w) * 0.9);
   height: calc(var(--card-h) * 0.9);
-  border-radius: 28px;
+  border-radius: calc(var(--card-w) * 0.08);
   transform: rotate(-2.3deg);
   box-shadow:
     0 34px 72px -12px rgba(0, 0, 0, 0.92),
@@ -257,28 +334,31 @@ html, body {
   top: 50%;
   transform: translateY(-50%);
   z-index: 20;
-  width: 44px;
-  height: 44px;
-  border: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid transparent;
+  border-radius: 50%;
   background: transparent;
-  color: rgba(214, 178, 110, 0.44);
+  color: rgba(214, 178, 110, 0.46);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: color 0.22s ease, transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
 }
 
 .nav-prev {
-  left: max(18px, calc(50% - 340px));
+  left: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
 }
 
 .nav-next {
-  right: max(18px, calc(50% - 340px));
+  right: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
 }
 
 .nav-arrow:hover {
   color: var(--ivory);
-  transform: translateY(-50%) scale(1.08);
+  border-color: rgba(214, 178, 110, 0.22);
+  background: rgba(214, 178, 110, 0.05);
+  transform: translateY(-50%) scale(1.06);
 }
 
 .nav-arrow:active {
@@ -286,8 +366,8 @@ html, body {
 }
 
 .nav-arrow svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
 /* === CARD STAGE FOOTER === */
@@ -301,7 +381,7 @@ html, body {
   gap: 11px;
   text-align: center;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   padding: 6px 20px 0;
 }
 
@@ -311,7 +391,19 @@ html, body {
   align-items: center;
   gap: 2px;
   min-height: 44px;
+  padding: 2px 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.gm-caption:hover .gm-name {
+  color: var(--brass-bright);
+}
+
+.gm-caption:hover .gm-subtitle {
+  color: var(--ivory-soft);
 }
 
 .gm-caption.is-swapping {
@@ -326,6 +418,7 @@ html, body {
   line-height: 1.15;
   letter-spacing: 0.01em;
   color: var(--ivory);
+  transition: color 0.2s ease;
 }
 
 .gm-subtitle {
@@ -334,6 +427,18 @@ html, body {
   font-weight: 400;
   letter-spacing: 0.02em;
   color: var(--stone);
+  transition: color 0.2s ease;
+}
+
+.desktop-hint {
+  display: none;
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: rgba(212, 198, 178, 0.34);
+  user-select: none;
 }
 
 .deck-rail {
@@ -553,6 +658,25 @@ html, body {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(214, 178, 110, 0.24) transparent;
+}
+
+.bio-view.is-settled .bio-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.bio-view.is-settled .bio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bio-view.is-settled .bio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(214, 178, 110, 0.22);
+  border-radius: 3px;
+}
+
+.bio-view.is-settled .bio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(214, 178, 110, 0.42);
 }
 
 /* === PURE EDITORIAL MONOGRAPH TEXT === */
@@ -646,8 +770,124 @@ html, body {
   margin-bottom: 0;
 }
 
+/* === DESKTOP ADAPTATION === */
+@media (min-width: 960px) {
+  :root {
+    --card-w: min(432px, calc(100vw - 180px), calc((100svh - 210px) / 1.445));
+  }
+
+  .topbar-left {
+    top: 26px;
+    left: 34px;
+  }
+
+  .topbar-controls {
+    top: 26px;
+    right: 34px;
+    gap: 22px;
+  }
+
+  .stage {
+    grid-template-rows: minmax(48px, 1fr) auto minmax(112px, 1fr);
+    padding: 20px 0 26px;
+  }
+
+  .ambient-glow {
+    background: radial-gradient(
+      circle 580px at var(--glow-x, 50%) var(--glow-y, 44%),
+      rgba(214, 178, 110, 0.095),
+      rgba(138, 102, 50, 0.032) 44%,
+      transparent 74%
+    );
+  }
+
+  .deck-viewport {
+    height: calc(var(--card-h) + 74px);
+  }
+
+  .deck-footer {
+    gap: 12px;
+  }
+
+  .gm-name {
+    font-size: 27px;
+  }
+
+  .gm-subtitle {
+    font-size: 13px;
+  }
+
+  .deck-rail {
+    gap: 8px;
+  }
+
+  .rail-pip {
+    width: 22px;
+    height: 20px;
+  }
+
+  .rail-pip.is-active {
+    width: 38px;
+  }
+
+  .bio-container {
+    max-width: 700px;
+    padding:
+      clamp(144px, 18vh, 200px)
+      36px
+      clamp(260px, 32vh, 360px);
+  }
+
+  .bio-name {
+    font-size: clamp(54px, 5.2vw, 76px);
+  }
+
+  .bio-lead {
+    font-size: clamp(25px, 2.2vw, 31px);
+    margin-bottom: 50px;
+  }
+
+  .bio-prose {
+    max-width: 60ch;
+  }
+
+  .bio-prose p {
+    font-size: 17px;
+    line-height: 1.9;
+    margin-bottom: 30px;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .desktop-hint {
+    display: block;
+  }
+}
+
+@media (min-width: 1400px) {
+  .bp-1  { left: 16%; width: 78px;  height: 109px; }
+  .bp-2  { left: 80%; width: 90px;  height: 132px; }
+  .bp-3  { left: 18%; width: 84px;  height: 119px; }
+  .bp-10 { left: 79%; width: 86px;  height: 128px; }
+
+  .bp-4  { left: 82%; width: 132px; height: 192px; }
+  .bp-5  { left: 7%;  width: 138px; height: 207px; }
+  .bp-6  { left: 78%; width: 114px; height: 158px; }
+  .bp-11 { left: 9%;  width: 124px; height: 177px; }
+
+  .bp-7  { left: 1%;  width: 202px; height: 314px; }
+  .bp-8  { left: 85%; width: 192px; height: 284px; }
+  .bp-9  { left: 4%;  width: 186px; height: 270px; }
+  .bp-12 { left: 84%; width: 190px; height: 294px; }
+}
+
 /* === RESPONSIVE === */
 @media (max-width: 720px) {
+  .topbar-left {
+    top: max(16px, env(safe-area-inset-top));
+    left: 16px;
+  }
+
   .topbar-controls {
     top: max(16px, env(safe-area-inset-top));
     right: 16px;
@@ -721,6 +961,17 @@ html, body {
 </style>
 </head>
 <body>
+  <!-- Fixed quiet top-left editorial slot: deck counter on card stage, Back action in biography -->
+  <div class="topbar-left" id="topbar-left">
+    <span class="deck-counter" id="deck-counter" aria-live="polite">01 / 10</span>
+    <button class="bio-back-btn" id="bio-back-btn" type="button" aria-label="Back to card">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12.5 5.5L8 10l4.5 4.5" />
+      </svg>
+      <span class="bio-back-label" id="bio-back-label">Back to card</span>
+    </button>
+  </div>
+
   <!-- Fixed quiet top-right controls shared across both views -->
   <div class="topbar-controls" aria-label="Display controls">
     <button class="sound-btn" id="sound-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
@@ -823,12 +1074,13 @@ html, body {
       </main>
 
       <footer class="deck-footer" id="deck-footer">
-        <div class="gm-caption" id="gm-caption">
-          <div class="gm-name" id="gm-name">Magnus Carlsen</div>
-          <div class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</div>
-        </div>
+        <button class="gm-caption" id="gm-caption" type="button" aria-label="Open biography">
+          <span class="gm-name" id="gm-name">Magnus Carlsen</span>
+          <span class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</span>
+        </button>
 
         <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
+        <div class="desktop-hint" id="desktop-hint" aria-hidden="true">Click or scroll to read biography · ← → to browse</div>
       </footer>
     </section>
 
@@ -894,6 +1146,8 @@ const UI_COPY = {
   en: {
     brand: 'EBONY & BRASS',
     hint: 'Tilt to catch brass light — swipe or use ← →',
+    desktopHint: 'Click or scroll to read biography · ← → to browse',
+    openBioAria: 'Open biography',
     eloUnit: 'peak elo',
     histEloUnit: 'hist. elo',
     scrollBio: 'Biography',
@@ -913,6 +1167,8 @@ const UI_COPY = {
   ru: {
     brand: 'ЭБЕН И ЛАТУНЬ',
     hint: 'Наклоняйте карту — свайп или ← →',
+    desktopHint: 'Клик или скролл — биография · ← → — колода',
+    openBioAria: 'Открыть биографию',
     eloUnit: 'пик эло',
     histEloUnit: 'ист. эло',
     scrollBio: 'Биография',
@@ -1779,16 +2035,16 @@ const GRANDMASTERS = [
  */
 
 const TEXT_GLYPH_SPECS = {
-  e4: { text: '1.e4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
-  d4: { text: '1.d4', font: "700 22px 'Cormorant Garamond', Georgia, serif" },
-  sicilian: { text: 'c5', font: "italic 700 25px 'Cormorant Garamond', Georgia, serif" },
-  nf3: { text: 'Nf3', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
-  nf6: { text: 'Nf6', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
-  brilliant: { text: '!!', font: "700 27px 'Cormorant Garamond', Georgia, serif" },
-  checkmate: { text: '#', font: "700 26px 'Cormorant Garamond', Georgia, serif" },
-  one_zero: { text: '1–0', font: "700 15px 'JetBrains Mono', monospace" },
-  six_zero: { text: '6–0', font: "700 15px 'JetBrains Mono', monospace" },
-  sacrifice: { text: 'Q×', font: "700 21px 'Cormorant Garamond', Georgia, serif" },
+  e4: { text: '1.e4', size: 22, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  d4: { text: '1.d4', size: 22, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  sicilian: { text: 'c5', size: 25, style: 'italic 700', family: "'Cormorant Garamond', Georgia, serif" },
+  nf3: { text: 'Nf3', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  nf6: { text: 'Nf6', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  brilliant: { text: '!!', size: 27, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  checkmate: { text: '#', size: 26, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
+  one_zero: { text: '1–0', size: 15, style: '700', family: "'JetBrains Mono', monospace" },
+  six_zero: { text: '6–0', size: 15, style: '700', family: "'JetBrains Mono', monospace" },
+  sacrifice: { text: 'Q×', size: 21, style: '700', family: "'Cormorant Garamond', Georgia, serif" },
 };
 
 const VERT_SRC = `
@@ -2122,6 +2378,7 @@ class CurvedDeckRenderer {
     this.vpH = 540;
     this.cardW = 340;
     this.cardH = 490;
+    this.cardRadius = 26;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.vertCount = 0;
 
@@ -2289,6 +2546,7 @@ class CurvedDeckRenderer {
     this.vpH = Math.max(200, vpH);
     this.cardW = Math.max(180, cardW);
     this.cardH = Math.max(260, cardH);
+    this.cardRadius = Math.round(26 * Math.max(1, this.cardW / 352));
 
     const pw = Math.round(this.vpW * this.dpr);
     const ph = Math.round(this.vpH * this.dpr);
@@ -2302,10 +2560,11 @@ class CurvedDeckRenderer {
     const W = this.cardW;
     const H = this.cardH;
     const compact = W < 310;
-    const left = compact ? 18 : 22;
-    const right = compact ? 32 : 40;
-    const bottom = compact ? 15 : 18;
-    const height = 48;
+    const s = Math.max(1, W / 352);
+    const left = compact ? 18 : Math.round(22 * s);
+    const right = compact ? 32 : Math.round(40 * s);
+    const bottom = compact ? 15 : Math.round(18 * s);
+    const height = Math.round(48 * s);
     const width = Math.max(150, W - left - right);
     const top = H - bottom - height;
     return {
@@ -2348,8 +2607,9 @@ class CurvedDeckRenderer {
 
     const loc = gm[lang];
     const compact = W < 310;
+    const s = Math.max(1, W / 352);
 
-    // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px)
+    // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px * s)
     const portrait = this._portraitImages.get(gm.id);
     if (portrait && portrait.complete && portrait.naturalWidth > 0) {
       const boxW = W * 1.08;
@@ -2358,7 +2618,7 @@ class CurvedDeckRenderer {
       const drawW = portrait.naturalWidth * scale;
       const drawH = portrait.naturalHeight * scale;
       const drawX = (W - drawW) * 0.5;
-      const drawY = 6;
+      const drawY = Math.round(6 * s);
       ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
     }
 
@@ -2367,12 +2627,12 @@ class CurvedDeckRenderer {
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.shadowColor = 'rgba(8, 6, 4, 0.92)';
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = 5 * s;
       ctx.shadowOffsetY = 1;
 
       const textSpec = TEXT_GLYPH_SPECS[key];
       if (textSpec) {
-        ctx.font = textSpec.font;
+        ctx.font = `${textSpec.style} ${Math.round(textSpec.size * s)}px ${textSpec.family}`;
         ctx.fillStyle = '#dec082';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -2386,21 +2646,21 @@ class CurvedDeckRenderer {
       ctx.restore();
     };
 
-    const leftX = 17 + 17;
+    const leftX = 34 * s;
     const leftSizes = [
-      { w: 34, h: 27, y: 52 + 13.5, op: 0.94 },
-      { w: 34, h: 26, y: 52 + 27 + 14 + 13, op: 0.88 },
+      { w: 34 * s, h: 27 * s, y: 65.5 * s, op: 0.94 },
+      { w: 34 * s, h: 26 * s, y: 106 * s, op: 0.88 },
     ];
     gm.glyphsLeft.forEach((k, i) => {
       const spec = leftSizes[i] || leftSizes[1];
       drawEmblem(k, leftX, spec.y, spec.w, spec.h, spec.op);
     });
 
-    const rightX = W - 17 - 15.5;
+    const rightX = W - 32.5 * s;
     const rightSizes = [
-      { w: 31, h: 31, y: 50 + 15.5, op: 0.94 },
-      { w: 29, h: 29, y: 50 + 31 + 12 + 14.5, op: 0.90 },
-      { w: 28, h: 28, y: 50 + 31 + 12 + 29 + 12 + 14, op: 0.84 },
+      { w: 31 * s, h: 31 * s, y: 65.5 * s, op: 0.94 },
+      { w: 29 * s, h: 29 * s, y: 107.5 * s, op: 0.90 },
+      { w: 28 * s, h: 28 * s, y: 148 * s, op: 0.84 },
     ];
     gm.glyphsRight.forEach((k, i) => {
       const spec = rightSizes[i] || rightSizes[2];
@@ -2420,45 +2680,51 @@ class CurvedDeckRenderer {
 
     // 4. Top-left City
     ctx.save();
-    ctx.font = `500 ${compact ? 10 : 10.5}px 'JetBrains Mono', monospace`;
+    ctx.font = `500 ${compact ? 10 : +(10.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(235, 216, 180, 0.86)';
     ctx.textBaseline = 'top';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 10 * s;
     ctx.shadowOffsetY = 1;
-    this._fillTrackedText(ctx, loc.city.toUpperCase(), compact ? 18 : 22, 20, compact ? 1.1 : 1.35);
+    this._fillTrackedText(
+      ctx,
+      loc.city.toUpperCase(),
+      compact ? 18 : Math.round(22 * s),
+      Math.round(20 * s),
+      compact ? 1.1 : +(1.35 * s).toFixed(2)
+    );
     ctx.restore();
 
     // 5. Bottom-left Peak Elo + Unit
     const hwBox = this.getHandwritingBox();
-    const statBaselineY = hwBox.top - 8;
-    const eloSize = Math.max(40, Math.min(52, Math.round(W * 0.148)));
+    const statBaselineY = hwBox.top - Math.round(8 * s);
+    const eloSize = Math.max(40, Math.min(64, Math.round(W * 0.148)));
 
     ctx.save();
     ctx.font = `600 ${eloSize}px 'Cormorant Garamond', Georgia, serif`;
     ctx.fillStyle = '#f5ede0';
     ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 16 * s;
     ctx.shadowOffsetY = 2;
-    const leftPad = compact ? 18 : 22;
+    const leftPad = compact ? 18 : Math.round(22 * s);
     ctx.fillText(gm.elo, leftPad, statBaselineY);
     const eloW = ctx.measureText(gm.elo).width;
 
     ctx.shadowBlur = 0;
-    ctx.font = `400 11.5px 'JetBrains Mono', monospace`;
+    ctx.font = `400 ${+(11.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(214, 194, 162, 0.66)';
-    this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + 10, statBaselineY - 1, 0.55);
+    this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + Math.round(10 * s), statBaselineY - 1, +(0.55 * s).toFixed(2));
     ctx.restore();
 
     // 6. Vertical Right Edge Tag (rotated -90deg reading bottom-to-top)
     ctx.save();
-    ctx.translate(W - (compact ? 15 : 18), H - (compact ? 20 : 22));
+    ctx.translate(W - (compact ? 15 : Math.round(18 * s)), H - (compact ? 20 : Math.round(22 * s)));
     ctx.rotate(-Math.PI / 2);
-    ctx.font = `500 ${compact ? 8.5 : 9}px 'JetBrains Mono', monospace`;
+    ctx.font = `500 ${compact ? 8.5 : +(9 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = 'rgba(218, 194, 148, 0.56)';
     ctx.textBaseline = 'middle';
-    this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : 1.45);
+    this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : +(1.45 * s).toFixed(2));
     ctx.restore();
 
     ctx.restore();
@@ -2478,7 +2744,7 @@ class CurvedDeckRenderer {
       gl.uniform2f(u.vpSize, this.vpW, this.vpH);
       gl.uniform2f(u.cardSize, this.cardW, this.cardH);
       gl.uniform1f(u.offset, offset);
-      gl.uniform1f(u.radius, 26.0);
+      gl.uniform1f(u.radius, this.cardRadius);
       const hwBox = this.getHandwritingBox();
       gl.uniform4f(u.hwRect, hwBox.uvRect[0], hwBox.uvRect[1], hwBox.uvRect[2], hwBox.uvRect[3]);
       gl.uniform1i(u.cardTex, 0);
@@ -2560,7 +2826,7 @@ class CurvedDeckRenderer {
       ctx.globalAlpha = Math.max(0, 1 - dist * 0.85) * deckAlpha;
       ctx.fillStyle = '#0d0a08';
       ctx.beginPath();
-      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, 26 * Math.min(1, scaleX));
+      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, this.cardRadius * Math.min(1, scaleX));
       ctx.fill();
       ctx.clip();
       ctx.drawImage(s.overlayCanvas, cx - w * 0.5, cy - h * 0.5, w, h);
@@ -2681,7 +2947,7 @@ class HandwritingReveal {
     const chars = Array.from(this.text);
     const maxW = this.cssW - 14;
 
-    let size = 27;
+    let size = Math.min(34, Math.max(27, Math.round(this.cssH * 0.56)));
     while (size > 14) {
       ctx.font = `500 ${size}px 'Caveat', 'Segoe Script', cursive`;
       if (this._measureWithKerning(ctx, chars) <= maxW) break;
@@ -3062,6 +3328,8 @@ class ChessCardsApp {
       mode: null, // 'tilt' | 'swipe' | 'bio-open' | null
       startX: 0,
       startY: 0,
+      startTime: 0,
+      moved: false,
       lastX: 0,
       lastY: 0,
       lastTime: 0,
@@ -3072,6 +3340,10 @@ class ChessCardsApp {
 
     // Shell & Card Stage DOM
     this.appShell = document.getElementById('app-shell');
+    this.topbarLeft = document.getElementById('topbar-left');
+    this.deckCounter = document.getElementById('deck-counter');
+    this.bioBackBtn = document.getElementById('bio-back-btn');
+    this.bioBackLabel = document.getElementById('bio-back-label');
     this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
     this.cardShadow = document.getElementById('card-shadow');
@@ -3082,6 +3354,7 @@ class ChessCardsApp {
     this.gmName = document.getElementById('gm-name');
     this.gmSubtitle = document.getElementById('gm-subtitle');
     this.deckRail = document.getElementById('deck-rail');
+    this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
     this.soundBtn = document.getElementById('sound-btn');
     this.navPrev = document.getElementById('nav-prev');
@@ -3183,15 +3456,18 @@ class ChessCardsApp {
     const vpW = Math.max(280, Math.round(vpRect.width || window.innerWidth));
     const vpH = Math.max(360, Math.round(vpRect.height || window.innerHeight * 0.65));
 
-    const maxFromW = window.innerWidth - 52;
-    const maxFromH = (window.innerHeight - 190) / 1.445;
-    const cardW = Math.max(220, Math.min(352, Math.round(Math.min(maxFromW, maxFromH))));
+    const isDesktop = window.innerWidth >= 960;
+    const maxCardW = isDesktop ? 432 : 352;
+    const maxFromW = window.innerWidth - (isDesktop ? 180 : 52);
+    const maxFromH = (window.innerHeight - (isDesktop ? 210 : 190)) / 1.445;
+    const cardW = Math.max(220, Math.min(maxCardW, Math.round(Math.min(maxFromW, maxFromH))));
     const cardH = Math.round(cardW * 1.445);
 
     this.vpW = vpW;
     this.vpH = vpH;
     this.cardW = cardW;
     this.cardH = cardH;
+    this.cardRadius = Math.round(26 * Math.max(1, cardW / 352));
     this._cardCenter = {
       x: vpRect.left + vpRect.width * 0.5,
       y: vpRect.top + vpRect.height * 0.5,
@@ -3267,6 +3543,9 @@ class ChessCardsApp {
   _syncFooter() {
     const gm = GRANDMASTERS[this.index];
     const loc = gm[this.lang];
+    const ui = UI_COPY[this.lang];
+
+    this.deckCounter.textContent = ui.cardCounter(this.index, N);
 
     this.gmCaption.classList.add('is-swapping');
     clearTimeout(this._captionTimer);
@@ -3382,9 +3661,18 @@ class ChessCardsApp {
     this.navPrev.setAttribute('aria-label', ui.prevAria);
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
+    this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
+    this.bioBackLabel.textContent = ui.backToCard;
+    this.gmCaption.setAttribute('aria-label', ui.openBioAria);
+    this.desktopHint.textContent = ui.desktopHint;
+    this.deckCounter.textContent = ui.cardCounter(this.index, N);
 
     const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => pip.setAttribute('aria-label', GRANDMASTERS[i][this.lang].name));
+    pips.forEach((pip, i) => {
+      const name = GRANDMASTERS[i][this.lang].name;
+      pip.setAttribute('aria-label', name);
+      pip.setAttribute('title', name);
+    });
   }
 
   setLanguage(lang) {
@@ -3465,6 +3753,7 @@ class ChessCardsApp {
       : '';
     this.navPrev.style.opacity = chromeAlpha.toFixed(3);
     this.navNext.style.opacity = chromeAlpha.toFixed(3);
+    this.topbarLeft.classList.toggle('is-bio', prog >= 0.5);
 
     if (prog <= 0.0005) {
       // Settled on Card Stage
@@ -3526,7 +3815,7 @@ class ChessCardsApp {
     const curCY = lerp(this._cardCenter.y, winH * 0.5, expandT);
     const curLeft = curCX - curW * 0.5;
     const curTop = curCY - curH * 0.5;
-    const curRadius = 26 * (1 - expandT);
+    const curRadius = (this.cardRadius || 26) * (1 - expandT);
     const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
 
     const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
@@ -3705,9 +3994,15 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Desktop chevrons for card navigation
+    // Desktop chevrons & editorial triggers for card / biography navigation
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
+    this.gmCaption.addEventListener('click', () => {
+      if (this.view === 'card') this.openBio();
+    });
+    this.bioBackBtn.addEventListener('click', () => {
+      if (this.view === 'bio') this.openCard();
+    });
 
     // Smooth critically-damped scroll-parallax behind Biography text (stops cleanly at rest)
     this.bioScroll.addEventListener(
@@ -3727,6 +4022,7 @@ class ChessCardsApp {
 
     // Keyboard navigation
     window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         this.step(1);
@@ -3738,12 +4034,23 @@ class ChessCardsApp {
       } else if (e.key === 'ArrowDown' && this.view === 'card') {
         e.preventDefault();
         this.openBio();
-      } else if (e.key === 'Escape' && this.view === 'bio') {
+      } else if ((e.key === 'Enter' || e.key === ' ') && this.view === 'card') {
+        if (!e.target.closest('button, a, input')) {
+          e.preventDefault();
+          this.openBio();
+        }
+      } else if ((e.key === 'Escape' || e.key === 'Backspace') && this.view === 'bio') {
         e.preventDefault();
         this.openCard();
       } else if (e.key === 'ArrowUp' && this.view === 'bio' && this.bioScroll.scrollTop <= 2) {
         e.preventDefault();
         this.openCard();
+      } else if (/^[0-9]$/.test(e.key)) {
+        const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+        if (idx < N) {
+          this.jumpTo(idx);
+          if (this.view === 'bio') this.bioScroll.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     });
 
@@ -3886,11 +4193,13 @@ class ChessCardsApp {
       const pt = this._cardPoint(e.clientX, e.clientY);
       if (pt.inside) {
         this.isMouseHoveringCard = true;
+        this.viewport.classList.add('is-card-hover');
         this.targetTilt.x = pt.nx;
         this.targetTilt.y = pt.ny;
         this._wake();
       } else if (this.isMouseHoveringCard) {
         this.isMouseHoveringCard = false;
+        this.viewport.classList.remove('is-card-hover');
         this.targetTilt.x = 0;
         this.targetTilt.y = 0;
         this._wake();
@@ -3900,6 +4209,7 @@ class ChessCardsApp {
     this.cardStage.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'mouse' || this.gesture.active) return;
       this.isMouseHoveringCard = false;
+      this.viewport.classList.remove('is-card-hover');
       this.targetTilt.x = 0;
       this.targetTilt.y = 0;
       this.haloTargetAlpha = 0;
@@ -3926,9 +4236,11 @@ class ChessCardsApp {
       this.gesture.mode = null;
       this.gesture.startX = e.clientX;
       this.gesture.startY = e.clientY;
+      this.gesture.startTime = performance.now();
+      this.gesture.moved = false;
       this.gesture.lastX = e.clientX;
       this.gesture.lastY = e.clientY;
-      this.gesture.lastTime = performance.now();
+      this.gesture.lastTime = this.gesture.startTime;
       this.gesture.vx = 0;
       this.gesture.vy = 0;
 
@@ -3949,6 +4261,7 @@ class ChessCardsApp {
 
       const dx = e.clientX - this.gesture.startX;
       const dy = e.clientY - this.gesture.startY;
+      if (Math.hypot(dx, dy) > 6) this.gesture.moved = true;
       const now = performance.now();
       const dt = Math.max(8, now - this.gesture.lastTime);
       this.gesture.vx = (e.clientX - this.gesture.lastX) / dt;
@@ -4015,11 +4328,23 @@ class ChessCardsApp {
       const mode = this.gesture.mode;
       const vx = this.gesture.vx;
       const vy = this.gesture.vy;
+      const wasMouseCardClick =
+        e.type === 'pointerup' &&
+        e.pointerType === 'mouse' &&
+        this.gesture.inCard &&
+        !this.gesture.moved &&
+        (mode === null || mode === 'tilt') &&
+        performance.now() - this.gesture.startTime < 260;
 
       this.gesture.active = false;
       this.gesture.mode = null;
       this.viewport.classList.remove('is-dragging');
       this.haloTargetAlpha = 0;
+
+      if (wasMouseCardClick) {
+        this.openBio();
+        return;
+      }
 
       if (mode === 'swipe') {
         const off = this.swipe.offset;

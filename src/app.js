@@ -75,6 +75,8 @@ class ChessCardsApp {
       mode: null, // 'tilt' | 'swipe' | 'bio-open' | null
       startX: 0,
       startY: 0,
+      startTime: 0,
+      moved: false,
       lastX: 0,
       lastY: 0,
       lastTime: 0,
@@ -85,6 +87,10 @@ class ChessCardsApp {
 
     // Shell & Card Stage DOM
     this.appShell = document.getElementById('app-shell');
+    this.topbarLeft = document.getElementById('topbar-left');
+    this.deckCounter = document.getElementById('deck-counter');
+    this.bioBackBtn = document.getElementById('bio-back-btn');
+    this.bioBackLabel = document.getElementById('bio-back-label');
     this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
     this.cardShadow = document.getElementById('card-shadow');
@@ -95,6 +101,7 @@ class ChessCardsApp {
     this.gmName = document.getElementById('gm-name');
     this.gmSubtitle = document.getElementById('gm-subtitle');
     this.deckRail = document.getElementById('deck-rail');
+    this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
     this.soundBtn = document.getElementById('sound-btn');
     this.navPrev = document.getElementById('nav-prev');
@@ -196,15 +203,18 @@ class ChessCardsApp {
     const vpW = Math.max(280, Math.round(vpRect.width || window.innerWidth));
     const vpH = Math.max(360, Math.round(vpRect.height || window.innerHeight * 0.65));
 
-    const maxFromW = window.innerWidth - 52;
-    const maxFromH = (window.innerHeight - 190) / 1.445;
-    const cardW = Math.max(220, Math.min(352, Math.round(Math.min(maxFromW, maxFromH))));
+    const isDesktop = window.innerWidth >= 960;
+    const maxCardW = isDesktop ? 432 : 352;
+    const maxFromW = window.innerWidth - (isDesktop ? 180 : 52);
+    const maxFromH = (window.innerHeight - (isDesktop ? 210 : 190)) / 1.445;
+    const cardW = Math.max(220, Math.min(maxCardW, Math.round(Math.min(maxFromW, maxFromH))));
     const cardH = Math.round(cardW * 1.445);
 
     this.vpW = vpW;
     this.vpH = vpH;
     this.cardW = cardW;
     this.cardH = cardH;
+    this.cardRadius = Math.round(26 * Math.max(1, cardW / 352));
     this._cardCenter = {
       x: vpRect.left + vpRect.width * 0.5,
       y: vpRect.top + vpRect.height * 0.5,
@@ -280,6 +290,9 @@ class ChessCardsApp {
   _syncFooter() {
     const gm = GRANDMASTERS[this.index];
     const loc = gm[this.lang];
+    const ui = UI_COPY[this.lang];
+
+    this.deckCounter.textContent = ui.cardCounter(this.index, N);
 
     this.gmCaption.classList.add('is-swapping');
     clearTimeout(this._captionTimer);
@@ -395,9 +408,18 @@ class ChessCardsApp {
     this.navPrev.setAttribute('aria-label', ui.prevAria);
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
+    this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
+    this.bioBackLabel.textContent = ui.backToCard;
+    this.gmCaption.setAttribute('aria-label', ui.openBioAria);
+    this.desktopHint.textContent = ui.desktopHint;
+    this.deckCounter.textContent = ui.cardCounter(this.index, N);
 
     const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => pip.setAttribute('aria-label', GRANDMASTERS[i][this.lang].name));
+    pips.forEach((pip, i) => {
+      const name = GRANDMASTERS[i][this.lang].name;
+      pip.setAttribute('aria-label', name);
+      pip.setAttribute('title', name);
+    });
   }
 
   setLanguage(lang) {
@@ -478,6 +500,7 @@ class ChessCardsApp {
       : '';
     this.navPrev.style.opacity = chromeAlpha.toFixed(3);
     this.navNext.style.opacity = chromeAlpha.toFixed(3);
+    this.topbarLeft.classList.toggle('is-bio', prog >= 0.5);
 
     if (prog <= 0.0005) {
       // Settled on Card Stage
@@ -539,7 +562,7 @@ class ChessCardsApp {
     const curCY = lerp(this._cardCenter.y, winH * 0.5, expandT);
     const curLeft = curCX - curW * 0.5;
     const curTop = curCY - curH * 0.5;
-    const curRadius = 26 * (1 - expandT);
+    const curRadius = (this.cardRadius || 26) * (1 - expandT);
     const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
 
     const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
@@ -718,9 +741,15 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Desktop chevrons for card navigation
+    // Desktop chevrons & editorial triggers for card / biography navigation
     this.navPrev.addEventListener('click', () => this.step(-1));
     this.navNext.addEventListener('click', () => this.step(1));
+    this.gmCaption.addEventListener('click', () => {
+      if (this.view === 'card') this.openBio();
+    });
+    this.bioBackBtn.addEventListener('click', () => {
+      if (this.view === 'bio') this.openCard();
+    });
 
     // Smooth critically-damped scroll-parallax behind Biography text (stops cleanly at rest)
     this.bioScroll.addEventListener(
@@ -740,6 +769,7 @@ class ChessCardsApp {
 
     // Keyboard navigation
     window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         this.step(1);
@@ -751,12 +781,23 @@ class ChessCardsApp {
       } else if (e.key === 'ArrowDown' && this.view === 'card') {
         e.preventDefault();
         this.openBio();
-      } else if (e.key === 'Escape' && this.view === 'bio') {
+      } else if ((e.key === 'Enter' || e.key === ' ') && this.view === 'card') {
+        if (!e.target.closest('button, a, input')) {
+          e.preventDefault();
+          this.openBio();
+        }
+      } else if ((e.key === 'Escape' || e.key === 'Backspace') && this.view === 'bio') {
         e.preventDefault();
         this.openCard();
       } else if (e.key === 'ArrowUp' && this.view === 'bio' && this.bioScroll.scrollTop <= 2) {
         e.preventDefault();
         this.openCard();
+      } else if (/^[0-9]$/.test(e.key)) {
+        const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+        if (idx < N) {
+          this.jumpTo(idx);
+          if (this.view === 'bio') this.bioScroll.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     });
 
@@ -899,11 +940,13 @@ class ChessCardsApp {
       const pt = this._cardPoint(e.clientX, e.clientY);
       if (pt.inside) {
         this.isMouseHoveringCard = true;
+        this.viewport.classList.add('is-card-hover');
         this.targetTilt.x = pt.nx;
         this.targetTilt.y = pt.ny;
         this._wake();
       } else if (this.isMouseHoveringCard) {
         this.isMouseHoveringCard = false;
+        this.viewport.classList.remove('is-card-hover');
         this.targetTilt.x = 0;
         this.targetTilt.y = 0;
         this._wake();
@@ -913,6 +956,7 @@ class ChessCardsApp {
     this.cardStage.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'mouse' || this.gesture.active) return;
       this.isMouseHoveringCard = false;
+      this.viewport.classList.remove('is-card-hover');
       this.targetTilt.x = 0;
       this.targetTilt.y = 0;
       this.haloTargetAlpha = 0;
@@ -939,9 +983,11 @@ class ChessCardsApp {
       this.gesture.mode = null;
       this.gesture.startX = e.clientX;
       this.gesture.startY = e.clientY;
+      this.gesture.startTime = performance.now();
+      this.gesture.moved = false;
       this.gesture.lastX = e.clientX;
       this.gesture.lastY = e.clientY;
-      this.gesture.lastTime = performance.now();
+      this.gesture.lastTime = this.gesture.startTime;
       this.gesture.vx = 0;
       this.gesture.vy = 0;
 
@@ -962,6 +1008,7 @@ class ChessCardsApp {
 
       const dx = e.clientX - this.gesture.startX;
       const dy = e.clientY - this.gesture.startY;
+      if (Math.hypot(dx, dy) > 6) this.gesture.moved = true;
       const now = performance.now();
       const dt = Math.max(8, now - this.gesture.lastTime);
       this.gesture.vx = (e.clientX - this.gesture.lastX) / dt;
@@ -1028,11 +1075,23 @@ class ChessCardsApp {
       const mode = this.gesture.mode;
       const vx = this.gesture.vx;
       const vy = this.gesture.vy;
+      const wasMouseCardClick =
+        e.type === 'pointerup' &&
+        e.pointerType === 'mouse' &&
+        this.gesture.inCard &&
+        !this.gesture.moved &&
+        (mode === null || mode === 'tilt') &&
+        performance.now() - this.gesture.startTime < 260;
 
       this.gesture.active = false;
       this.gesture.mode = null;
       this.viewport.classList.remove('is-dragging');
       this.haloTargetAlpha = 0;
+
+      if (wasMouseCardClick) {
+        this.openBio();
+        return;
+      }
 
       if (mode === 'swipe') {
         const off = this.swipe.offset;

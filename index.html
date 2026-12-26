@@ -10,6 +10,17 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Fixed quiet top-left editorial slot: deck counter on card stage, Back action in biography -->
+  <div class="topbar-left" id="topbar-left">
+    <span class="deck-counter" id="deck-counter" aria-live="polite">01 / 10</span>
+    <button class="bio-back-btn" id="bio-back-btn" type="button" aria-label="Back to card">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12.5 5.5L8 10l4.5 4.5" />
+      </svg>
+      <span class="bio-back-label" id="bio-back-label">Back to card</span>
+    </button>
+  </div>
+
   <!-- Fixed quiet top-right controls shared across both views -->
   <div class="topbar-controls" aria-label="Display controls">
     <button class="sound-btn" id="sound-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Sound">
@@ -112,12 +123,13 @@
       </main>
 
       <footer class="deck-footer" id="deck-footer">
-        <div class="gm-caption" id="gm-caption">
-          <div class="gm-name" id="gm-name">Magnus Carlsen</div>
-          <div class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</div>
-        </div>
+        <button class="gm-caption" id="gm-caption" type="button" aria-label="Open biography">
+          <span class="gm-name" id="gm-name">Magnus Carlsen</span>
+          <span class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</span>
+        </button>
 
         <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
+        <div class="desktop-hint" id="desktop-hint" aria-hidden="true">Click or scroll to read biography · ← → to browse</div>
       </footer>
     </section>
 
