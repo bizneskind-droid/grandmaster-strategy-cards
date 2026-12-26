@@ -124,7 +124,23 @@ html, body {
   z-index: 80;
   display: inline-flex;
   align-items: center;
-  gap: 18px;
+  height: 28px;
+  gap: 14px;
+}
+
+.topbar-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+}
+
+.topbar-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(214, 178, 110, 0.22);
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
 .theme-btn,
@@ -150,6 +166,7 @@ html, body {
 .sound-btn svg {
   width: 16px;
   height: 16px;
+  display: block;
 }
 
 .theme-btn .icon-theme-dark {
@@ -181,13 +198,13 @@ html, body {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding-bottom: 4px;
+  height: 28px;
+  gap: 5px;
 }
 
 .lang-opt {
   width: 26px;
-  height: 24px;
+  height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -195,8 +212,12 @@ html, body {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 500;
+  line-height: 1;
   letter-spacing: 0.14em;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-indent: 0.14em;
   cursor: pointer;
   transition: color 0.2s ease;
 }
@@ -210,8 +231,14 @@ html, body {
 }
 
 .lang-slash {
+  width: 8px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
+  line-height: 1;
   color: rgba(214, 178, 110, 0.26);
   pointer-events: none;
   user-select: none;
@@ -219,8 +246,8 @@ html, body {
 
 .lang-underline {
   position: absolute;
-  left: 2px;
-  bottom: 1px;
+  left: 1px;
+  bottom: 2px;
   width: 24px;
   height: 1px;
   background: var(--brass);
@@ -230,7 +257,24 @@ html, body {
 }
 
 .lang-switch[data-lang="ru"] .lang-underline {
-  transform: translateX(40px);
+  transform: translateX(44px);
+}
+
+/* === CHESSBOARD MOSAIC THEME TRANSITION === */
+.theme-mosaic {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 95;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.theme-mosaic.is-active {
+  opacity: 1;
+  visibility: visible;
 }
 
 .theme-btn:focus-visible,
@@ -698,6 +742,10 @@ html, body {
 }
 
 /* === LIGHT THEME (IVORY & BURNISHED BRASS) === */
+:root[data-theme="light"] .topbar-sep {
+  background: rgba(140, 104, 48, 0.26);
+}
+
 :root[data-theme="light"] .deck-counter {
   color: rgba(114, 86, 44, 0.62);
 }
@@ -827,7 +875,11 @@ html, body {
   .topbar-controls {
     top: 26px;
     right: 34px;
-    gap: 22px;
+    gap: 16px;
+  }
+
+  .topbar-icons {
+    gap: 10px;
   }
 
   .stage {
@@ -921,7 +973,11 @@ html, body {
   .topbar-controls {
     top: max(16px, env(safe-area-inset-top));
     right: 16px;
-    gap: 14px;
+    gap: 10px;
+  }
+
+  .topbar-icons {
+    gap: 6px;
   }
 
   .bio-container {

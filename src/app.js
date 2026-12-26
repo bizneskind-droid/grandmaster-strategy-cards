@@ -103,7 +103,10 @@ class ChessCardsApp {
     this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
     this.themeBtn = document.getElementById('theme-btn');
+    this.themeMosaic = document.getElementById('theme-mosaic');
     this.soundBtn = document.getElementById('sound-btn');
+    this._themeMosaicRafId = null;
+    this._themePending = null;
 
     // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
     this.bioView = document.getElementById('bio-view');
@@ -196,16 +199,164 @@ class ChessCardsApp {
     this.themeBtn.setAttribute('title', label);
   }
 
-  setTheme(theme) {
+  setTheme(theme, { animate = false } = {}) {
     const next = theme === 'light' ? 'light' : 'dark';
-    if (next === this.theme) return;
+    const currentTarget = this._themePending || this.theme;
+    if (next === currentTarget) return;
     this.audio.unlock();
     this.audio.playDetent();
+
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!animate || reduceMotion || !this.themeMosaic) {
+      this._commitTheme(next);
+      return;
+    }
+
+    this._runThemeMosaic(next);
+  }
+
+  _commitTheme(next) {
     this.theme = next;
     try { localStorage.setItem('gm-cards-theme', next); } catch (_) {}
     this._applyThemeState();
     this._rebakeAllOverlays();
     this._renderScene();
+  }
+
+  _runThemeMosaic(targetTheme) {
+    if (this._themeMosaicRafId !== null) {
+      cancelAnimationFrame(this._themeMosaicRafId);
+      this._themeMosaicRafId = null;
+    }
+
+    const canvas = this.themeMosaic;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      this._commitTheme(targetTheme);
+      return;
+    }
+
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(winW * dpr);
+    canvas.height = Math.round(winH * dpr);
+    canvas.classList.add('is-active');
+
+    // Origin at the theme button so the chessboard mosaic ripples directly from the toggle
+    const btnRect = this.themeBtn ? this.themeBtn.getBoundingClientRect() : null;
+    const ox = btnRect ? btnRect.left + btnRect.width * 0.5 : winW - 60;
+    const oy = btnRect ? btnRect.top + btnRect.height * 0.5 : 32;
+
+    // Square chessboard tiles centered symmetrically across the viewport
+    const tile = Math.round(clamp(Math.min(winW, winH) / 7.8, 62, 114));
+    const cols = Math.ceil(winW / tile) + 1;
+    const rows = Math.ceil(winH / tile) + 1;
+    const offsetX = Math.floor((winW - cols * tile) * 0.5);
+    const offsetY = Math.floor((winH - rows * tile) * 0.5);
+
+    const maxDist = Math.max(
+      1,
+      Math.hypot(Math.max(ox, winW - ox), Math.max(oy, winH - oy))
+    );
+
+    const tiles = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = offsetX + c * tile;
+        const y = offsetY + r * tile;
+        const cx = x + tile * 0.5;
+        const cy = y + tile * 0.5;
+        const distNorm = Math.hypot(cx - ox, cy - oy) / maxDist;
+        const parity = (c + r) & 1;
+        // Subtle deterministic micro-jitter so tiles feel tactile, not robotic
+        const jitter = (((c * 37 + r * 17) % 11) / 11) * 0.025;
+        tiles.push({ x, y, cx, cy, distNorm, parity, jitter });
+      }
+    }
+
+    const toLight = targetTheme === 'light';
+    const lightSq = '#eee7d9';
+    const darkSq = '#130f0c';
+    const borderCol = toLight ? 'rgba(182, 144, 78, 0.34)' : 'rgba(214, 178, 110, 0.28)';
+
+    const duration = 760;
+    const startTime = performance.now();
+    let swapped = false;
+    this._themePending = targetTheme;
+
+    const frame = (now) => {
+      const p = clamp((now - startTime) / duration, 0, 1);
+
+      if (!swapped && p >= 0.48) {
+        swapped = true;
+        this._commitTheme(targetTheme);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, winW, winH);
+
+      for (let i = 0; i < tiles.length; i++) {
+        const t = tiles[i];
+        // Checkerboard wave: even & odd squares ripple in two offset chess passes
+        const delayIn = t.distNorm * 0.20 + t.parity * 0.055 + t.jitter;
+        const uRaw = clamp((p - delayIn) / 0.20, 0, 1);
+        const u = 1 - Math.pow(1 - uRaw, 3); // easeOutCubic
+
+        const delayOut = 0.50 + t.distNorm * 0.20 + (1 - t.parity) * 0.06 + t.jitter;
+        const vRaw = clamp((p - delayOut) / 0.22, 0, 1);
+        const v = vRaw * vRaw * vRaw; // easeInCubic
+
+        const vis = u * (1 - v);
+        if (vis <= 0.004) continue;
+
+        // 3D-like tile flip during entrance & exit (scaleX narrows across the edge)
+        const scaleX = p < 0.48
+          ? Math.sin(u * Math.PI * 0.5)
+          : Math.cos(v * Math.PI * 0.5);
+        const scaleY = p < 0.48
+          ? 0.84 + 0.16 * u
+          : 1.0 - 0.14 * v;
+
+        const w = (tile + 0.8) * Math.max(0.01, scaleX);
+        const h = (tile + 0.8) * scaleY;
+        const alpha = clamp(u * 1.35, 0, 1) * clamp((1 - v) * 1.4, 0, 1);
+
+        // Alternate light/dark chessboard squares; flip parity color across the midpoint
+        const isLightTile = (t.parity === 0) === toLight;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = isLightTile ? lightSq : darkSq;
+        ctx.fillRect(t.cx - w * 0.5, t.cy - h * 0.5, w, h);
+
+        // Subtle brass bevel rim & mid-flip metallic glint
+        const edgeGlint = (p < 0.48 ? Math.sin(u * Math.PI) : Math.sin(v * Math.PI)) * 0.28;
+        if (edgeGlint > 0.01) {
+          ctx.fillStyle = `rgba(218, 184, 114, ${edgeGlint.toFixed(3)})`;
+          ctx.fillRect(t.cx - w * 0.5, t.cy - h * 0.5, w, h);
+        }
+
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 0.75;
+        ctx.strokeRect(t.cx - w * 0.5 + 0.35, t.cy - h * 0.5 + 0.35, Math.max(0, w - 0.7), Math.max(0, h - 0.7));
+      }
+
+      ctx.globalAlpha = 1;
+
+      if (p < 1) {
+        this._themeMosaicRafId = requestAnimationFrame(frame);
+      } else {
+        if (!swapped) this._commitTheme(targetTheme);
+        ctx.clearRect(0, 0, winW, winH);
+        canvas.classList.remove('is-active');
+        this._themeMosaicRafId = null;
+        this._themePending = null;
+      }
+    };
+
+    this._themeMosaicRafId = requestAnimationFrame(frame);
   }
 
   _createSlot(rel) {
@@ -750,7 +901,8 @@ class ChessCardsApp {
     });
 
     this.themeBtn.addEventListener('click', () => {
-      this.setTheme(this.theme === 'light' ? 'dark' : 'light');
+      const current = this._themePending || this.theme;
+      this.setTheme(current === 'light' ? 'dark' : 'light', { animate: true });
     });
 
     this.soundBtn.addEventListener('click', () => {
