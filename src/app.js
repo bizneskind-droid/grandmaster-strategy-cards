@@ -90,7 +90,6 @@ class ChessCardsApp {
     this.topbarLeft = document.getElementById('topbar-left');
     this.deckCounter = document.getElementById('deck-counter');
     this.bioBackBtn = document.getElementById('bio-back-btn');
-    this.bioBackLabel = document.getElementById('bio-back-label');
     this.cardStage = document.getElementById('card-stage');
     this.viewport = document.getElementById('deck-viewport');
     this.cardShadow = document.getElementById('card-shadow');
@@ -409,7 +408,7 @@ class ChessCardsApp {
     this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
     this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
-    this.bioBackLabel.textContent = ui.backToCard;
+    this.bioBackBtn.setAttribute('title', ui.backToCard);
     this.gmCaption.setAttribute('aria-label', ui.openBioAria);
     this.desktopHint.textContent = ui.desktopHint;
     this.deckCounter.textContent = ui.cardCounter(this.index, N);

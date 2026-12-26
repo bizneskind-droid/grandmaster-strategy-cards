@@ -62,22 +62,17 @@ html, body {
 
 .bio-back-btn {
   position: absolute;
-  left: 0;
+  left: -5px;
   top: 50%;
   transform: translateY(-50%) translateX(-6px);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 2px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--brass-muted);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -85,8 +80,8 @@ html, body {
 }
 
 .bio-back-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   transition: transform 0.2s ease;
 }
 
