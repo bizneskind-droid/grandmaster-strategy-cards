@@ -99,12 +99,9 @@ class ChessCardsApp {
     this.gmCaption = document.getElementById('gm-caption');
     this.gmName = document.getElementById('gm-name');
     this.gmSubtitle = document.getElementById('gm-subtitle');
-    this.deckRail = document.getElementById('deck-rail');
     this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
     this.soundBtn = document.getElementById('sound-btn');
-    this.navPrev = document.getElementById('nav-prev');
-    this.navNext = document.getElementById('nav-next');
 
     // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
     this.bioView = document.getElementById('bio-view');
@@ -139,7 +136,6 @@ class ChessCardsApp {
     // 3 recycled card texture slots: prev (-1), active (0), next (+1)
     this.slots = [-1, 0, 1].map((rel) => this._createSlot(rel));
 
-    this._buildRail();
     this._measureAndResize();
     this._bindEvents();
     this._syncLanguageUI();
@@ -300,13 +296,6 @@ class ChessCardsApp {
       this.gmSubtitle.textContent = loc.bio.title;
       this.gmCaption.classList.remove('is-swapping');
     }, 80);
-
-    const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => {
-      const active = i === this.index;
-      pip.classList.toggle('is-active', active);
-      pip.setAttribute('aria-current', active ? 'true' : 'false');
-    });
   }
 
   _syncBio() {
@@ -387,13 +376,6 @@ class ChessCardsApp {
     this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
   }
 
-  _buildRail() {
-    this.deckRail.innerHTML = GRANDMASTERS.map(
-      (gm, i) =>
-        `<button class="rail-pip${i === 0 ? ' is-active' : ''}" type="button" data-jump="${i}" aria-label="${gm.en.name}"></button>`
-    ).join('');
-  }
-
   _syncLanguageUI() {
     const ui = UI_COPY[this.lang];
     document.documentElement.lang = this.lang;
@@ -404,21 +386,12 @@ class ChessCardsApp {
       btn.setAttribute('aria-pressed', String(on));
     });
 
-    this.navPrev.setAttribute('aria-label', ui.prevAria);
-    this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
     this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
     this.bioBackBtn.setAttribute('title', ui.backToCard);
     this.gmCaption.setAttribute('aria-label', ui.openBioAria);
     this.desktopHint.textContent = ui.desktopHint;
     this.deckCounter.textContent = ui.cardCounter(this.index, N);
-
-    const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => {
-      const name = GRANDMASTERS[i][this.lang].name;
-      pip.setAttribute('aria-label', name);
-      pip.setAttribute('title', name);
-    });
   }
 
   setLanguage(lang) {
@@ -491,14 +464,12 @@ class ChessCardsApp {
   _applyBioProgress(p) {
     const prog = clamp(p, 0, 1);
 
-    // Card Stage chrome (caption, rail pips, desktop chevrons) softly glides & fades out
+    // Card Stage chrome (caption & desktop hint) softly glides & fades out
     const chromeAlpha = 1 - smoothstep(0.0, 0.24, prog);
     this.deckFooter.style.opacity = chromeAlpha.toFixed(3);
     this.deckFooter.style.transform = prog > 0.001
       ? `translate3d(0, ${((1 - chromeAlpha) * 18).toFixed(2)}px, 0)`
       : '';
-    this.navPrev.style.opacity = chromeAlpha.toFixed(3);
-    this.navNext.style.opacity = chromeAlpha.toFixed(3);
     this.topbarLeft.classList.toggle('is-bio', prog >= 0.5);
 
     if (prog <= 0.0005) {
@@ -740,9 +711,7 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Desktop chevrons & editorial triggers for card / biography navigation
-    this.navPrev.addEventListener('click', () => this.step(-1));
-    this.navNext.addEventListener('click', () => this.step(1));
+    // Editorial triggers for card / biography navigation
     this.gmCaption.addEventListener('click', () => {
       if (this.view === 'card') this.openBio();
     });
@@ -760,11 +729,6 @@ class ChessCardsApp {
       },
       { passive: true }
     );
-
-    this.deckRail.addEventListener('click', (e) => {
-      const pip = e.target.closest('[data-jump]');
-      if (pip) this.jumpTo(Number(pip.dataset.jump));
-    });
 
     // Keyboard navigation
     window.addEventListener('keydown', (e) => {

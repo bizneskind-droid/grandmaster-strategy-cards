@@ -209,9 +209,7 @@ html, body {
 .sound-btn:focus-visible,
 .lang-opt:focus-visible,
 .bio-back-btn:focus-visible,
-.gm-caption:focus-visible,
-.nav-arrow:focus-visible,
-.rail-pip:focus-visible {
+.gm-caption:focus-visible {
   outline: 1px solid var(--brass);
   outline-offset: 4px;
 }
@@ -313,48 +311,6 @@ html, body {
   touch-action: none;
 }
 
-/* === DESKTOP NAV CHEVRONS === */
-.nav-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 20;
-  width: 48px;
-  height: 48px;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(214, 178, 110, 0.46);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 0.22s ease, transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
-}
-
-.nav-prev {
-  left: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
-}
-
-.nav-next {
-  right: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
-}
-
-.nav-arrow:hover {
-  color: var(--ivory);
-  border-color: rgba(214, 178, 110, 0.22);
-  background: rgba(214, 178, 110, 0.05);
-  transform: translateY(-50%) scale(1.06);
-}
-
-.nav-arrow:active {
-  transform: translateY(-50%) scale(0.94);
-}
-
-.nav-arrow svg {
-  width: 24px;
-  height: 24px;
-}
-
 /* === CARD STAGE FOOTER === */
 .deck-footer {
   grid-row: 3;
@@ -424,48 +380,6 @@ html, body {
   letter-spacing: 0.12em;
   color: rgba(212, 198, 178, 0.34);
   user-select: none;
-}
-
-.deck-rail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.rail-pip {
-  width: 16px;
-  height: 18px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rail-pip::after {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  border-radius: 1px;
-  background: rgba(214, 178, 110, 0.22);
-  transition: background 0.24s ease, height 0.24s ease;
-}
-
-.rail-pip:hover::after {
-  background: rgba(235, 210, 158, 0.56);
-}
-
-.rail-pip.is-active {
-  width: 28px;
-}
-
-.rail-pip.is-active::after {
-  height: 2px;
-  background: var(--brass);
 }
 
 /* === VIEW 2: BACK-OF-CARD OBSIDIAN MONOGRAPH BIOGRAPHY === */
@@ -802,19 +716,6 @@ html, body {
     font-size: 13px;
   }
 
-  .deck-rail {
-    gap: 8px;
-  }
-
-  .rail-pip {
-    width: 22px;
-    height: 20px;
-  }
-
-  .rail-pip.is-active {
-    width: 38px;
-  }
-
   .bio-container {
     max-width: 700px;
     padding:
@@ -877,18 +778,6 @@ html, body {
     top: max(16px, env(safe-area-inset-top));
     right: 16px;
     gap: 14px;
-  }
-
-  .nav-arrow {
-    display: none;
-  }
-
-  .rail-pip {
-    width: 14px;
-  }
-
-  .rail-pip.is-active {
-    width: 24px;
   }
 
   .bio-container {

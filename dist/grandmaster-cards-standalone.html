@@ -219,9 +219,7 @@ html, body {
 .sound-btn:focus-visible,
 .lang-opt:focus-visible,
 .bio-back-btn:focus-visible,
-.gm-caption:focus-visible,
-.nav-arrow:focus-visible,
-.rail-pip:focus-visible {
+.gm-caption:focus-visible {
   outline: 1px solid var(--brass);
   outline-offset: 4px;
 }
@@ -323,48 +321,6 @@ html, body {
   touch-action: none;
 }
 
-/* === DESKTOP NAV CHEVRONS === */
-.nav-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 20;
-  width: 48px;
-  height: 48px;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(214, 178, 110, 0.46);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 0.22s ease, transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
-}
-
-.nav-prev {
-  left: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
-}
-
-.nav-next {
-  right: max(20px, calc(50% - var(--card-w) * 0.5 - clamp(58px, 8vw, 128px)));
-}
-
-.nav-arrow:hover {
-  color: var(--ivory);
-  border-color: rgba(214, 178, 110, 0.22);
-  background: rgba(214, 178, 110, 0.05);
-  transform: translateY(-50%) scale(1.06);
-}
-
-.nav-arrow:active {
-  transform: translateY(-50%) scale(0.94);
-}
-
-.nav-arrow svg {
-  width: 24px;
-  height: 24px;
-}
-
 /* === CARD STAGE FOOTER === */
 .deck-footer {
   grid-row: 3;
@@ -434,48 +390,6 @@ html, body {
   letter-spacing: 0.12em;
   color: rgba(212, 198, 178, 0.34);
   user-select: none;
-}
-
-.deck-rail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.rail-pip {
-  width: 16px;
-  height: 18px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rail-pip::after {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  border-radius: 1px;
-  background: rgba(214, 178, 110, 0.22);
-  transition: background 0.24s ease, height 0.24s ease;
-}
-
-.rail-pip:hover::after {
-  background: rgba(235, 210, 158, 0.56);
-}
-
-.rail-pip.is-active {
-  width: 28px;
-}
-
-.rail-pip.is-active::after {
-  height: 2px;
-  background: var(--brass);
 }
 
 /* === VIEW 2: BACK-OF-CARD OBSIDIAN MONOGRAPH BIOGRAPHY === */
@@ -812,19 +726,6 @@ html, body {
     font-size: 13px;
   }
 
-  .deck-rail {
-    gap: 8px;
-  }
-
-  .rail-pip {
-    width: 22px;
-    height: 20px;
-  }
-
-  .rail-pip.is-active {
-    width: 38px;
-  }
-
   .bio-container {
     max-width: 700px;
     padding:
@@ -887,18 +788,6 @@ html, body {
     top: max(16px, env(safe-area-inset-top));
     right: 16px;
     gap: 14px;
-  }
-
-  .nav-arrow {
-    display: none;
-  }
-
-  .rail-pip {
-    width: 14px;
-  }
-
-  .rail-pip.is-active {
-    width: 24px;
   }
 
   .bio-container {
@@ -1049,22 +938,10 @@ html, body {
       <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
 
       <main class="carousel-stage" id="carousel-stage">
-        <button class="nav-arrow nav-prev" id="nav-prev" type="button" aria-label="Previous grandmaster">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
-
         <div class="deck-viewport" id="deck-viewport">
           <div class="card-shadow" id="card-shadow" aria-hidden="true"></div>
           <canvas class="deck-canvas" id="deck-canvas" role="img" aria-label="Magnus Carlsen strategy card"></canvas>
         </div>
-
-        <button class="nav-arrow nav-next" id="nav-next" type="button" aria-label="Next grandmaster">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </button>
       </main>
 
       <footer class="deck-footer" id="deck-footer">
@@ -1073,7 +950,6 @@ html, body {
           <span class="gm-subtitle" id="gm-subtitle">16th World Chess Champion</span>
         </button>
 
-        <nav class="deck-rail" id="deck-rail" aria-label="Grandmaster deck"></nav>
         <div class="desktop-hint" id="desktop-hint" aria-hidden="true">Click or scroll to read biography · ← → to browse</div>
       </footer>
     </section>
@@ -3346,12 +3222,9 @@ class ChessCardsApp {
     this.gmCaption = document.getElementById('gm-caption');
     this.gmName = document.getElementById('gm-name');
     this.gmSubtitle = document.getElementById('gm-subtitle');
-    this.deckRail = document.getElementById('deck-rail');
     this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
     this.soundBtn = document.getElementById('sound-btn');
-    this.navPrev = document.getElementById('nav-prev');
-    this.navNext = document.getElementById('nav-next');
 
     // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
     this.bioView = document.getElementById('bio-view');
@@ -3386,7 +3259,6 @@ class ChessCardsApp {
     // 3 recycled card texture slots: prev (-1), active (0), next (+1)
     this.slots = [-1, 0, 1].map((rel) => this._createSlot(rel));
 
-    this._buildRail();
     this._measureAndResize();
     this._bindEvents();
     this._syncLanguageUI();
@@ -3547,13 +3419,6 @@ class ChessCardsApp {
       this.gmSubtitle.textContent = loc.bio.title;
       this.gmCaption.classList.remove('is-swapping');
     }, 80);
-
-    const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => {
-      const active = i === this.index;
-      pip.classList.toggle('is-active', active);
-      pip.setAttribute('aria-current', active ? 'true' : 'false');
-    });
   }
 
   _syncBio() {
@@ -3634,13 +3499,6 @@ class ChessCardsApp {
     this._parallaxRafId = requestAnimationFrame(this._parallaxTick);
   }
 
-  _buildRail() {
-    this.deckRail.innerHTML = GRANDMASTERS.map(
-      (gm, i) =>
-        `<button class="rail-pip${i === 0 ? ' is-active' : ''}" type="button" data-jump="${i}" aria-label="${gm.en.name}"></button>`
-    ).join('');
-  }
-
   _syncLanguageUI() {
     const ui = UI_COPY[this.lang];
     document.documentElement.lang = this.lang;
@@ -3651,21 +3509,12 @@ class ChessCardsApp {
       btn.setAttribute('aria-pressed', String(on));
     });
 
-    this.navPrev.setAttribute('aria-label', ui.prevAria);
-    this.navNext.setAttribute('aria-label', ui.nextAria);
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
     this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
     this.bioBackBtn.setAttribute('title', ui.backToCard);
     this.gmCaption.setAttribute('aria-label', ui.openBioAria);
     this.desktopHint.textContent = ui.desktopHint;
     this.deckCounter.textContent = ui.cardCounter(this.index, N);
-
-    const pips = this.deckRail.querySelectorAll('.rail-pip');
-    pips.forEach((pip, i) => {
-      const name = GRANDMASTERS[i][this.lang].name;
-      pip.setAttribute('aria-label', name);
-      pip.setAttribute('title', name);
-    });
   }
 
   setLanguage(lang) {
@@ -3738,14 +3587,12 @@ class ChessCardsApp {
   _applyBioProgress(p) {
     const prog = clamp(p, 0, 1);
 
-    // Card Stage chrome (caption, rail pips, desktop chevrons) softly glides & fades out
+    // Card Stage chrome (caption & desktop hint) softly glides & fades out
     const chromeAlpha = 1 - smoothstep(0.0, 0.24, prog);
     this.deckFooter.style.opacity = chromeAlpha.toFixed(3);
     this.deckFooter.style.transform = prog > 0.001
       ? `translate3d(0, ${((1 - chromeAlpha) * 18).toFixed(2)}px, 0)`
       : '';
-    this.navPrev.style.opacity = chromeAlpha.toFixed(3);
-    this.navNext.style.opacity = chromeAlpha.toFixed(3);
     this.topbarLeft.classList.toggle('is-bio', prog >= 0.5);
 
     if (prog <= 0.0005) {
@@ -3987,9 +3834,7 @@ class ChessCardsApp {
       if (next) this.audio.playDetent();
     });
 
-    // Desktop chevrons & editorial triggers for card / biography navigation
-    this.navPrev.addEventListener('click', () => this.step(-1));
-    this.navNext.addEventListener('click', () => this.step(1));
+    // Editorial triggers for card / biography navigation
     this.gmCaption.addEventListener('click', () => {
       if (this.view === 'card') this.openBio();
     });
@@ -4007,11 +3852,6 @@ class ChessCardsApp {
       },
       { passive: true }
     );
-
-    this.deckRail.addEventListener('click', (e) => {
-      const pip = e.target.closest('[data-jump]');
-      if (pip) this.jumpTo(Number(pip.dataset.jump));
-    });
 
     // Keyboard navigation
     window.addEventListener('keydown', (e) => {
