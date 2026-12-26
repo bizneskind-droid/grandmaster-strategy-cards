@@ -164,6 +164,7 @@ uniform float u_alpha;     // slot visibility opacity (0..1)
 uniform vec2 u_haloPos;    // normalized card UV (0..1)
 uniform float u_haloAlpha; // 0..1
 uniform float u_flipY;     // front-face 3D flip angle (drives live brass sheen sweep!)
+uniform float u_lightMode; // 0.0 = Ebony & Brass, 1.0 = Ivory & Burnished Brass
 
 float sdRoundedBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
@@ -231,8 +232,9 @@ void main() {
   vec2 effTilt = u_tilt + vec2(0.11, -0.06) * v_poise + vec2(sin(v_theta) * 0.56 + sin(u_flipY) * 1.12, 0.0);
   float tiltMag = min(1.35, length(effTilt));
 
-  // Layer 1: Matte ebony base + micro-etched antique brass guilloché waves
-  vec3 baseMetal = mix(vec3(0.035, 0.027, 0.023), vec3(0.064, 0.050, 0.041), smoothstep(0.05, 0.92, uv.y));
+  // Layer 1: Matte ebony or archival ivory base + micro-etched antique brass guilloché waves
+  vec3 baseDark = mix(vec3(0.035, 0.027, 0.023), vec3(0.064, 0.050, 0.041), smoothstep(0.05, 0.92, uv.y));
+  vec3 baseLight = mix(vec3(0.922, 0.888, 0.828), vec3(0.974, 0.955, 0.918), smoothstep(0.05, 0.92, uv.y));
 
   float s = u_seed;
   vec2 q = p * 2.3;
@@ -281,10 +283,22 @@ void main() {
   vec3 ambientFoil = foilColor * waveRegion * (0.022 + (spec1 * 0.058 + spec2 * 0.03) * tiltMag);
 
   vec2 dS = (uv - vec2(0.5 + effTilt.x * 0.45, 0.52 - effTilt.y * 0.45)) * vec2(1.0, 1.28);
-  vec3 metalSheen = vec3(0.11, 0.084, 0.052) * exp(-dot(dS, dS) * 2.8) * (0.14 + 0.52 * tiltMag);
+  float sheenSpot = exp(-dot(dS, dS) * 2.8);
+  vec3 metalSheenDark = vec3(0.11, 0.084, 0.052) * sheenSpot * (0.14 + 0.52 * tiltMag);
 
-  vec3 color = baseMetal + metalSheen + ambientFoil + etchedFoil;
-  color = mix(baseMetal + metalSheen * 0.35, color, smoothstep(0.08, 0.35, uv.y));
+  vec3 darkColor = baseDark + metalSheenDark + ambientFoil + etchedFoil;
+  darkColor = mix(baseDark + metalSheenDark * 0.35, darkColor, smoothstep(0.08, 0.35, uv.y));
+
+  // Light theme: hot-stamped burnished brass & champagne foil on warm ivory paper
+  vec3 foilInkLight = mix(vec3(0.64, 0.48, 0.23), vec3(0.84, 0.68, 0.38), 0.5 + 0.5 * sin(ribbon));
+  foilInkLight = mix(foilInkLight, vec3(0.95, 0.86, 0.64), spec1 * (0.35 + 0.45 * tiltMag));
+  float lightGrooveAmt = clamp(grooves * waveRegion * (0.24 + (spec1 * 0.34 + spec2 * 0.22) * (0.55 + tiltMag * 0.7)), 0.0, 0.72);
+  vec3 lightColor = mix(baseLight, foilInkLight, lightGrooveAmt);
+  lightColor = mix(lightColor, vec3(0.86, 0.75, 0.54), waveRegion * 0.085);
+  lightColor += vec3(0.04, 0.034, 0.020) * sheenSpot * (0.25 + 0.65 * tiltMag);
+  lightColor = mix(baseLight, lightColor, smoothstep(0.08, 0.35, uv.y));
+
+  vec3 color = mix(darkColor, clamp(lightColor, 0.0, 1.0), u_lightMode);
 
   // Layer 2: Crisp 2x Card Overlay (premultiplied alpha -> zero edge fringing!)
   float blurAmt = smoothstep(0.32, 1.24, bend);
@@ -306,20 +320,28 @@ void main() {
   float glareSpot = exp(-dot(specDiff, specDiff) * 5.8);
   float diag = dot(v_uv - 0.5, vec2(0.62 + effTilt.x * 0.25, 0.78));
   float diagBand = exp(-pow(diag - effTilt.x * 0.12, 2.0) * 32.0);
-  vec3 glare = (vec3(0.94, 0.84, 0.62) * glareSpot * 0.19 + vec3(0.90, 0.78, 0.54) * diagBand * 0.055)
-             * (0.12 + tiltMag * 0.55);
-  color = color + glare * (1.0 - color);
+  vec3 glareDark = (vec3(0.94, 0.84, 0.62) * glareSpot * 0.19 + vec3(0.90, 0.78, 0.54) * diagBand * 0.055)
+                 * (0.12 + tiltMag * 0.55);
+  vec3 glareLight = (vec3(1.0, 0.97, 0.90) * glareSpot * 0.24 + vec3(0.96, 0.88, 0.70) * diagBand * 0.09)
+                  * (0.14 + tiltMag * 0.60);
+  color = color + mix(glareDark, glareLight, u_lightMode) * (1.0 - color);
 
   // Layer 5: Crisp 1.3px Antique Brass Bevel Rim
   float bevelMask = smoothstep(-2.1, -0.55, d) * smoothstep(0.75, -0.25, d);
   float bevelGlow = exp(-dot(specDiff, specDiff) * 3.8);
-  vec3 bevelCol = mix(
+  vec3 bevelColDark = mix(
     vec3(0.42, 0.33, 0.21),
     vec3(0.95, 0.84, 0.60),
     clamp(0.18 + bevelGlow * (0.28 + tiltMag * 0.72), 0.0, 1.0)
   );
-  float bevelStrength = 0.28 + bevelGlow * (0.24 + tiltMag * 0.62);
-  color = mix(color, bevelCol, bevelMask * bevelStrength);
+  vec3 bevelColLight = mix(
+    vec3(0.66, 0.52, 0.30),
+    vec3(0.96, 0.87, 0.64),
+    clamp(0.24 + bevelGlow * (0.28 + tiltMag * 0.68), 0.0, 1.0)
+  );
+  vec3 bevelCol = mix(bevelColDark, bevelColLight, u_lightMode);
+  float bevelStrength = mix(0.28, 0.54, u_lightMode) + bevelGlow * (0.24 + tiltMag * 0.52);
+  color = mix(color, bevelCol, bevelMask * clamp(bevelStrength, 0.0, 1.0));
 
   // Layer 6: Tactile Touch / Pointer Halo Ring (matches ref.mp4 00:02.667-00:05.833)
   if (u_haloAlpha > 0.005) {
@@ -328,12 +350,13 @@ void main() {
     float ringRadius = 26.0;
     float ring = 1.0 - smoothstep(0.6, 2.1, abs(hDist - ringRadius));
     float fill = smoothstep(ringRadius, 0.0, hDist) * 0.16;
-    color = mix(color, vec3(0.96, 0.90, 0.76), clamp(fill + ring * 0.58, 0.0, 1.0) * u_haloAlpha);
+    vec3 haloCol = mix(vec3(0.96, 0.90, 0.76), vec3(0.54, 0.39, 0.17), u_lightMode);
+    color = mix(color, haloCol, clamp(fill + ring * 0.58, 0.0, 1.0) * u_haloAlpha);
   }
 
-  // Sculptural cylinder edge dimming & seamless fade into deep ebony background
-  float rimShade = mix(1.0, 0.36, smoothstep(0.50, 1.38, bend));
-  float flipShade = mix(1.0, 0.72, smoothstep(0.45, 1.52, abs(u_flipY)));
+  // Sculptural cylinder edge dimming & seamless fade into background
+  float rimShade = mix(1.0, mix(0.36, 0.78, u_lightMode), smoothstep(0.50, 1.38, bend));
+  float flipShade = mix(1.0, mix(0.72, 0.88, u_lightMode), smoothstep(0.45, 1.52, abs(u_flipY)));
   float rimAlpha = smoothstep(1.52, 1.18, bend);
   float finalAlpha = cardMask * rimAlpha * u_alpha;
 
@@ -359,10 +382,11 @@ export class CurvedDeckRenderer {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.vertCount = 0;
 
-    // Cache pre-rasterized SVG icon emblems & loaded portrait images
-    this._glyphImages = new Map();
+    // Cache pre-rasterized SVG icon emblems (dark + light brass palettes) & loaded portrait images
+    this._glyphImages = { dark: new Map(), light: new Map() };
     this._portraitImages = new Map();
     this._onAssetReady = null;
+    this.theme = 'dark';
 
     this._initGL();
     this._preloadGlyphImages();
@@ -451,8 +475,13 @@ export class CurvedDeckRenderer {
       haloAlpha: gl.getUniformLocation(prog, 'u_haloAlpha'),
       flipY: gl.getUniformLocation(prog, 'u_flipY'),
       flipScale: gl.getUniformLocation(prog, 'u_flipScale'),
+      lightMode: gl.getUniformLocation(prog, 'u_lightMode'),
     };
     this.mode = 'webgl';
+  }
+
+  setTheme(theme) {
+    this.theme = theme === 'light' ? 'light' : 'dark';
   }
 
   _compile(gl, type, src) {
@@ -467,19 +496,25 @@ export class CurvedDeckRenderer {
   }
 
   _preloadGlyphImages() {
+    const palettes = [
+      ['dark', '#dec082'],
+      ['light', '#7f5e29'],
+    ];
     Object.keys(this.foilGlyphs).forEach((key) => {
       if (TEXT_GLYPH_SPECS[key]) return;
       const raw = this.foilGlyphs[key];
       if (!raw || raw.includes('<text')) return;
-      const colored = raw
-        .replace(/currentColor/g, '#dec082')
-        .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-      const img = new Image();
-      img.onload = () => {
-        if (this._onAssetReady) this._onAssetReady();
-      };
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(colored)}`;
-      this._glyphImages.set(key, img);
+      palettes.forEach(([mode, hex]) => {
+        const colored = raw
+          .replace(/currentColor/g, hex)
+          .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+        const img = new Image();
+        img.onload = () => {
+          if (this._onAssetReady) this._onAssetReady();
+        };
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(colored)}`;
+        this._glyphImages[mode].set(key, img);
+      });
     });
   }
 
@@ -566,7 +601,7 @@ export class CurvedDeckRenderer {
     }
   }
 
-  bakeCardOverlay(targetCanvas, gm, lang, ui) {
+  bakeCardOverlay(targetCanvas, gm, lang, ui, theme = this.theme) {
     const W = this.cardW;
     const H = this.cardH;
     const dpr = this.dpr;
@@ -585,6 +620,8 @@ export class CurvedDeckRenderer {
     const loc = gm[lang];
     const compact = W < 310;
     const s = Math.max(1, W / 352);
+    const isLight = theme === 'light';
+    const glyphBank = this._glyphImages[isLight ? 'light' : 'dark'];
 
     // 1. Heroic warm silver-sepia engraved portrait (exact scale: width 108%, height 82%, top 6px * s)
     const portrait = this._portraitImages.get(gm.id);
@@ -603,19 +640,19 @@ export class CurvedDeckRenderer {
     const drawEmblem = (key, cx, cy, w, h, opacity) => {
       ctx.save();
       ctx.globalAlpha = opacity;
-      ctx.shadowColor = 'rgba(8, 6, 4, 0.92)';
-      ctx.shadowBlur = 5 * s;
+      ctx.shadowColor = isLight ? 'rgba(255, 250, 240, 0.78)' : 'rgba(8, 6, 4, 0.92)';
+      ctx.shadowBlur = isLight ? 2 * s : 5 * s;
       ctx.shadowOffsetY = 1;
 
       const textSpec = TEXT_GLYPH_SPECS[key];
       if (textSpec) {
         ctx.font = `${textSpec.style} ${Math.round(textSpec.size * s)}px ${textSpec.family}`;
-        ctx.fillStyle = '#dec082';
+        ctx.fillStyle = isLight ? '#7f5e29' : '#dec082';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(textSpec.text, cx, cy);
       } else {
-        const img = this._glyphImages.get(key);
+        const img = glyphBank.get(key);
         if (img && img.complete && img.naturalWidth > 0) {
           ctx.drawImage(img, cx - w * 0.5, cy - h * 0.5, w, h);
         }
@@ -644,24 +681,33 @@ export class CurvedDeckRenderer {
       drawEmblem(k, rightX, spec.y, spec.w, spec.h, spec.op);
     });
 
-    // 3. Smooth lower ebony vignette so Elo & handwriting sit on deep matte ebony
+    // 3. Smooth lower vignette so Elo & handwriting sit cleanly on ebony or warm ivory
     const vig = ctx.createLinearGradient(0, 0, 0, H);
-    vig.addColorStop(0.0, 'rgba(9, 7, 6, 0.34)');
-    vig.addColorStop(0.14, 'rgba(9, 7, 6, 0.0)');
-    vig.addColorStop(0.53, 'rgba(9, 7, 6, 0.0)');
-    vig.addColorStop(0.69, 'rgba(9, 7, 6, 0.78)');
-    vig.addColorStop(0.80, 'rgba(9, 7, 6, 0.97)');
-    vig.addColorStop(1.0, 'rgba(9, 7, 6, 1.0)');
+    if (isLight) {
+      vig.addColorStop(0.0, 'rgba(248, 243, 234, 0.22)');
+      vig.addColorStop(0.14, 'rgba(248, 243, 234, 0.0)');
+      vig.addColorStop(0.55, 'rgba(240, 233, 219, 0.0)');
+      vig.addColorStop(0.70, 'rgba(239, 231, 217, 0.80)');
+      vig.addColorStop(0.81, 'rgba(236, 228, 213, 0.96)');
+      vig.addColorStop(1.0, 'rgba(235, 226, 210, 1.0)');
+    } else {
+      vig.addColorStop(0.0, 'rgba(9, 7, 6, 0.34)');
+      vig.addColorStop(0.14, 'rgba(9, 7, 6, 0.0)');
+      vig.addColorStop(0.53, 'rgba(9, 7, 6, 0.0)');
+      vig.addColorStop(0.69, 'rgba(9, 7, 6, 0.78)');
+      vig.addColorStop(0.80, 'rgba(9, 7, 6, 0.97)');
+      vig.addColorStop(1.0, 'rgba(9, 7, 6, 1.0)');
+    }
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
 
     // 4. Top-left City
     ctx.save();
     ctx.font = `500 ${compact ? 10 : +(10.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
-    ctx.fillStyle = 'rgba(235, 216, 180, 0.86)';
+    ctx.fillStyle = isLight ? 'rgba(62, 47, 28, 0.84)' : 'rgba(235, 216, 180, 0.86)';
     ctx.textBaseline = 'top';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 10 * s;
+    ctx.shadowColor = isLight ? 'rgba(255, 252, 244, 0.7)' : 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = isLight ? 4 * s : 10 * s;
     ctx.shadowOffsetY = 1;
     this._fillTrackedText(
       ctx,
@@ -679,18 +725,18 @@ export class CurvedDeckRenderer {
 
     ctx.save();
     ctx.font = `600 ${eloSize}px 'Cormorant Garamond', Georgia, serif`;
-    ctx.fillStyle = '#f5ede0';
+    ctx.fillStyle = isLight ? '#1b1510' : '#f5ede0';
     ctx.textBaseline = 'alphabetic';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 16 * s;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowColor = isLight ? 'rgba(255, 250, 240, 0.65)' : 'rgba(0, 0, 0, 0.72)';
+    ctx.shadowBlur = isLight ? 6 * s : 16 * s;
+    ctx.shadowOffsetY = isLight ? 1 : 2;
     const leftPad = compact ? 18 : Math.round(22 * s);
     ctx.fillText(gm.elo, leftPad, statBaselineY);
     const eloW = ctx.measureText(gm.elo).width;
 
     ctx.shadowBlur = 0;
     ctx.font = `400 ${+(11.5 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
-    ctx.fillStyle = 'rgba(214, 194, 162, 0.66)';
+    ctx.fillStyle = isLight ? 'rgba(84, 67, 46, 0.74)' : 'rgba(214, 194, 162, 0.66)';
     this._fillTrackedText(ctx, ui[gm.eloType], leftPad + eloW + Math.round(10 * s), statBaselineY - 1, +(0.55 * s).toFixed(2));
     ctx.restore();
 
@@ -699,7 +745,7 @@ export class CurvedDeckRenderer {
     ctx.translate(W - (compact ? 15 : Math.round(18 * s)), H - (compact ? 20 : Math.round(22 * s)));
     ctx.rotate(-Math.PI / 2);
     ctx.font = `500 ${compact ? 8.5 : +(9 * s).toFixed(1)}px 'JetBrains Mono', monospace`;
-    ctx.fillStyle = 'rgba(218, 194, 148, 0.56)';
+    ctx.fillStyle = isLight ? 'rgba(116, 86, 42, 0.72)' : 'rgba(218, 194, 148, 0.56)';
     ctx.textBaseline = 'middle';
     this._fillTrackedText(ctx, loc.edgeTag.toUpperCase(), 0, 0, compact ? 1.25 : +(1.45 * s).toFixed(2));
     ctx.restore();
@@ -722,6 +768,7 @@ export class CurvedDeckRenderer {
       gl.uniform2f(u.cardSize, this.cardW, this.cardH);
       gl.uniform1f(u.offset, offset);
       gl.uniform1f(u.radius, this.cardRadius);
+      gl.uniform1f(u.lightMode, this.theme === 'light' ? 1.0 : 0.0);
       const hwBox = this.getHandwritingBox();
       gl.uniform4f(u.hwRect, hwBox.uvRect[0], hwBox.uvRect[1], hwBox.uvRect[2], hwBox.uvRect[3]);
       gl.uniform1i(u.cardTex, 0);
@@ -801,7 +848,7 @@ export class CurvedDeckRenderer {
 
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - dist * 0.85) * deckAlpha;
-      ctx.fillStyle = '#0d0a08';
+      ctx.fillStyle = this.theme === 'light' ? '#f3ece0' : '#0d0a08';
       ctx.beginPath();
       ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, this.cardRadius * Math.min(1, scaleX));
       ctx.fill();

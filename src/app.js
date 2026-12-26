@@ -22,6 +22,7 @@ class ChessCardsApp {
   constructor() {
     this.index = 0;
     this.lang = this._detectInitialLang();
+    this.theme = this._detectInitialTheme();
     this.view = 'card'; // 'card' | 'bio'
     this.audio = new TactileAudio();
     this._rafId = null;
@@ -101,6 +102,7 @@ class ChessCardsApp {
     this.gmSubtitle = document.getElementById('gm-subtitle');
     this.desktopHint = document.getElementById('desktop-hint');
     this.langSwitch = document.getElementById('lang-switch');
+    this.themeBtn = document.getElementById('theme-btn');
     this.soundBtn = document.getElementById('sound-btn');
 
     // Back-of-Card Obsidian Monograph Biography DOM (pure typography + parallax pieces)
@@ -136,6 +138,7 @@ class ChessCardsApp {
     // 3 recycled card texture slots: prev (-1), active (0), next (+1)
     this.slots = [-1, 0, 1].map((rel) => this._createSlot(rel));
 
+    this._applyThemeState();
     this._measureAndResize();
     this._bindEvents();
     this._syncLanguageUI();
@@ -166,6 +169,45 @@ class ChessCardsApp {
     return 'en';
   }
 
+  _detectInitialTheme() {
+    try {
+      const saved = localStorage.getItem('gm-cards-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (_) {}
+    return 'dark';
+  }
+
+  _applyThemeState() {
+    document.documentElement.dataset.theme = this.theme;
+    this.renderer.setTheme(this.theme);
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].handwriting.setTheme(this.theme);
+    }
+    this._syncThemeButtonUI();
+  }
+
+  _syncThemeButtonUI() {
+    if (!this.themeBtn) return;
+    const ui = UI_COPY[this.lang];
+    const isLight = this.theme === 'light';
+    const label = isLight ? ui.themeDark : ui.themeLight;
+    this.themeBtn.setAttribute('aria-pressed', String(isLight));
+    this.themeBtn.setAttribute('aria-label', label);
+    this.themeBtn.setAttribute('title', label);
+  }
+
+  setTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    if (next === this.theme) return;
+    this.audio.unlock();
+    this.audio.playDetent();
+    this.theme = next;
+    try { localStorage.setItem('gm-cards-theme', next); } catch (_) {}
+    this._applyThemeState();
+    this._rebakeAllOverlays();
+    this._renderScene();
+  }
+
   _createSlot(rel) {
     const overlayCanvas = document.createElement('canvas');
     const hwCanvas = document.createElement('canvas');
@@ -174,6 +216,7 @@ class ChessCardsApp {
       gmIndex: -1,
       gmId: null,
       renderedLang: null,
+      renderedTheme: null,
       seed: 1.0,
       brassTone: 0.0,
       showHw: rel === 0,
@@ -228,7 +271,8 @@ class ChessCardsApp {
       const s = this.slots[i];
       if (s.gmIndex < 0) continue;
       const gm = GRANDMASTERS[mod(s.gmIndex, N)];
-      this.renderer.bakeCardOverlay(s.overlayCanvas, gm, this.lang, ui);
+      s.renderedTheme = this.theme;
+      this.renderer.bakeCardOverlay(s.overlayCanvas, gm, this.lang, ui, this.theme);
       this.renderer.uploadTexture(s.overlayTex, s.overlayCanvas);
     }
   }
@@ -241,15 +285,17 @@ class ChessCardsApp {
 
     const changedGm = slot.gmId !== gm.id;
     const changedLang = slot.renderedLang !== this.lang;
+    const changedTheme = slot.renderedTheme !== this.theme;
 
     slot.gmIndex = idx;
     slot.gmId = gm.id;
     slot.renderedLang = this.lang;
+    slot.renderedTheme = this.theme;
     slot.seed = gm.seed;
     slot.brassTone = gm.brassTone ?? 0;
 
-    if (changedGm || changedLang) {
-      this.renderer.bakeCardOverlay(slot.overlayCanvas, gm, this.lang, ui);
+    if (changedGm || changedLang || changedTheme) {
+      this.renderer.bakeCardOverlay(slot.overlayCanvas, gm, this.lang, ui, this.theme);
       this.renderer.uploadTexture(slot.overlayTex, slot.overlayCanvas);
     }
 
@@ -387,6 +433,7 @@ class ChessCardsApp {
     });
 
     this.soundBtn.setAttribute('aria-label', this.audio.enabled ? ui.soundOn : ui.soundOff);
+    this._syncThemeButtonUI();
     this.bioBackBtn.setAttribute('aria-label', ui.backToCard);
     this.bioBackBtn.setAttribute('title', ui.backToCard);
     this.gmCaption.setAttribute('aria-label', ui.openBioAria);
@@ -700,6 +747,10 @@ class ChessCardsApp {
     this.langSwitch.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-set-lang]');
       if (btn) this.setLanguage(btn.dataset.setLang);
+    });
+
+    this.themeBtn.addEventListener('click', () => {
+      this.setTheme(this.theme === 'light' ? 'dark' : 'light');
     });
 
     this.soundBtn.addEventListener('click', () => {

@@ -20,7 +20,17 @@ export class HandwritingReveal {
     this.cssW = 280;
     this.cssH = 48;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.theme = 'dark';
     this.version = 0;
+  }
+
+  setTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    if (this.theme === next) return;
+    this.theme = next;
+    if (this.text && this.done) {
+      this._drawFrame(this.totalDuration + 100);
+    }
   }
 
   resize(cssW, cssH) {
@@ -185,18 +195,25 @@ export class HandwritingReveal {
           nibAlpha = Math.sin(p * Math.PI) * 0.58;
         }
 
-        ctx.shadowColor = 'rgba(223, 195, 138, 0.2)';
-        ctx.shadowBlur = 3;
-        ctx.fillStyle = '#f3ebe0';
+        const isLight = this.theme === 'light';
+        ctx.shadowColor = isLight ? 'rgba(148, 108, 48, 0.12)' : 'rgba(223, 195, 138, 0.2)';
+        ctx.shadowBlur = isLight ? 2 : 3;
+        ctx.fillStyle = isLight ? '#231b14' : '#f3ebe0';
         ctx.fillText(g.ch, g.x, baseY + g.jitterY);
         ctx.restore();
       }
     }
 
     if (nibX > 0 && nibAlpha > 0.04 && elapsed < this.totalDuration) {
+      const isLight = this.theme === 'light';
       const rad = ctx.createRadialGradient(nibX, nibY, 0.5, nibX, nibY, 8);
-      rad.addColorStop(0, `rgba(245, 232, 206, ${nibAlpha.toFixed(3)})`);
-      rad.addColorStop(1, 'rgba(214, 178, 110, 0)');
+      rad.addColorStop(
+        0,
+        isLight
+          ? `rgba(148, 108, 48, ${(nibAlpha * 0.72).toFixed(3)})`
+          : `rgba(245, 232, 206, ${nibAlpha.toFixed(3)})`
+      );
+      rad.addColorStop(1, isLight ? 'rgba(148, 108, 48, 0)' : 'rgba(214, 178, 110, 0)');
       ctx.fillStyle = rad;
       ctx.beginPath();
       ctx.arc(nibX, nibY, 8, 0, Math.PI * 2);
