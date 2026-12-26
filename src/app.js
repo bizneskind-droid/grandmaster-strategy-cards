@@ -718,9 +718,9 @@ class ChessCardsApp {
     const perspPx = Math.round(Math.max(960, this.cardW * 3.1));
 
     const borderAlpha = clamp(1 - expandT * 1.15, 0, 1);
-    const textAlpha = smoothstep(0.68, 0.96, prog);
-    const parallaxAlpha = smoothstep(0.68, 0.98, prog);
-    const ornamentAlpha = (1 - smoothstep(0.66, 0.82, prog)) * smoothstep(BIO_HANDOFF, 0.50, prog);
+    const textAlpha = smoothstep(0.70, 0.96, prog);
+    const parallaxAlpha = smoothstep(0.70, 0.98, prog);
+    const ornamentAlpha = (1 - smoothstep(0.68, 0.86, prog)) * smoothstep(BIO_HANDOFF, 0.50, prog);
     const sheenAlpha = Math.sin(v * Math.PI) * 0.9;
     const sheenPos = lerp(92, 8, v);
 
@@ -1384,10 +1384,18 @@ class ChessCardsApp {
     this.ambientGlow.style.setProperty('--glow-y', `${(44 + this.tilt.y * 12).toFixed(1)}%`);
     this.ambientGlow.style.setProperty('--glow-opacity', (0.48 + tiltMag * 0.44 + flipGlowBoost).toFixed(3));
 
-    // Gently fade floor shadow behind center card while curving away or flipping into Biography
-    const swipeShadow = Math.max(0, 1 - Math.abs(this.swipe.offset) * 2.2);
+    // Track & softly fade floor shadow beneath center card with zero detached ghost outline
+    const absOff = Math.abs(this.swipe.offset);
+    const swipeShadow = 1 - smoothstep(0.0, 0.22, absOff);
     const flipShadow = 1 - smoothstep(0.0, BIO_HANDOFF, p);
-    this.cardShadow.style.opacity = (swipeShadow * flipShadow).toFixed(3);
+    const shadowAlpha = swipeShadow * flipShadow;
+    this.cardShadow.style.opacity = shadowAlpha.toFixed(3);
+    if (shadowAlpha > 0.002) {
+      const shX = this.swipe.offset * this.cardW * 0.72 + this.tilt.x * 10;
+      const shY = 22 + this.tilt.y * 8;
+      const shRot = -2.3 * (1 - smoothstep(0.0, 0.45, absOff));
+      this.cardShadow.style.transform = `translate3d(${shX.toFixed(1)}px, ${shY.toFixed(1)}px, 0) rotate(${shRot.toFixed(2)}deg)`;
+    }
 
     // Front card WebGL flip kinematics: 0 -> +PI/2 over p in [0, 0.46], hidden once handed off to card back
     let flipY = 0;
