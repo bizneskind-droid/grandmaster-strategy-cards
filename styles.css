@@ -403,17 +403,15 @@ html, body {
   height: 100% !important;
   border-radius: 0 !important;
   transform: none !important;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-  touch-action: pan-y;
+  overflow: hidden;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
   box-shadow: none;
 }
 
 .bio-view.is-settled::before {
   content: '';
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -477,11 +475,12 @@ html, body {
 
 /* === SCROLL-PARALLAX CHESS PIECES LAYER === */
 .bio-parallax {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   overflow: hidden;
+  contain: layout style paint;
   opacity: var(--bio-parallax-alpha, 0);
 }
 
@@ -530,10 +529,25 @@ html, body {
 .bp-9  { left: 3%;  top: 86%;  width: 160px; height: 232px; }
 .bp-12 { left: 85%; top: 122%; width: 164px; height: 254px; }
 
+/* === DEDICATED BIOGRAPHY SCROLL LAYER (isolated from .bio-parallax) === */
+.bio-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.bio-view.is-settled .bio-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
 /* === PURE EDITORIAL MONOGRAPH TEXT === */
 .bio-inner {
   position: relative;
-  z-index: 3;
   width: 100%;
 }
 
