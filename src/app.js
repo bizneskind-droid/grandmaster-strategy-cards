@@ -1,4 +1,4 @@
-import { GRANDMASTERS, FOIL_GLYPHS, UI_COPY } from './data.js?v=2';
+import { GRANDMASTERS, FOIL_GLYPHS, UI_COPY } from './data.js?v=3';
 import { CurvedDeckRenderer } from './foil-shader.js?v=2';
 import { HandwritingReveal } from './handwriting.js?v=2';
 import { TactileAudio } from './audio.js?v=2';

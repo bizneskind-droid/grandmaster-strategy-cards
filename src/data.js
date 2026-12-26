@@ -734,7 +734,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'nakamura',
-    portrait: 'assets/portraits/nakamura.webp?v=2',
+    portrait: 'assets/portraits/nakamura.webp?v=3',
     elo: '2816',
     eloType: 'eloUnit',
     seed: 9.04,
