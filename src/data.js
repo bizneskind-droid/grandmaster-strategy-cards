@@ -142,7 +142,7 @@ export const FOIL_GLYPHS = {
 export const GRANDMASTERS = [
   {
     id: 'carlsen',
-    portrait: 'assets/portraits/carlsen.webp',
+    portrait: 'assets/portraits/carlsen.webp?v=2',
     elo: '2882',
     eloType: 'eloUnit',
     seed: 1.13,
@@ -216,7 +216,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'kasparov',
-    portrait: 'assets/portraits/kasparov.webp',
+    portrait: 'assets/portraits/kasparov.webp?v=2',
     elo: '2851',
     eloType: 'eloUnit',
     seed: 2.41,
@@ -290,7 +290,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'fischer',
-    portrait: 'assets/portraits/fischer.webp',
+    portrait: 'assets/portraits/fischer.webp?v=2',
     elo: '2785',
     eloType: 'eloUnit',
     seed: 3.77,
@@ -364,7 +364,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'tal',
-    portrait: 'assets/portraits/tal.webp',
+    portrait: 'assets/portraits/tal.webp?v=2',
     elo: '2705',
     eloType: 'eloUnit',
     seed: 4.92,
@@ -438,7 +438,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'karpov',
-    portrait: 'assets/portraits/karpov.webp',
+    portrait: 'assets/portraits/karpov.webp?v=2',
     elo: '2780',
     eloType: 'eloUnit',
     seed: 5.38,
@@ -512,7 +512,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'capablanca',
-    portrait: 'assets/portraits/capablanca.webp',
+    portrait: 'assets/portraits/capablanca.webp?v=2',
     elo: '2725',
     eloType: 'histEloUnit',
     seed: 6.19,
@@ -586,7 +586,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'alekhine',
-    portrait: 'assets/portraits/alekhine.webp',
+    portrait: 'assets/portraits/alekhine.webp?v=2',
     elo: '2690',
     eloType: 'histEloUnit',
     seed: 7.55,
@@ -660,7 +660,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'anand',
-    portrait: 'assets/portraits/anand.webp',
+    portrait: 'assets/portraits/anand.webp?v=2',
     elo: '2817',
     eloType: 'eloUnit',
     seed: 8.27,
@@ -734,7 +734,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'nakamura',
-    portrait: 'assets/portraits/nakamura.webp',
+    portrait: 'assets/portraits/nakamura.webp?v=2',
     elo: '2816',
     eloType: 'eloUnit',
     seed: 9.04,
@@ -808,7 +808,7 @@ export const GRANDMASTERS = [
   },
   {
     id: 'polgar',
-    portrait: 'assets/portraits/polgar.webp',
+    portrait: 'assets/portraits/polgar.webp?v=2',
     elo: '2735',
     eloType: 'eloUnit',
     seed: 10.61,

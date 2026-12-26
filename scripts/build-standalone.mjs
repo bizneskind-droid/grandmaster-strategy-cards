@@ -21,7 +21,7 @@ const audioJs = stripModule(fs.readFileSync(path.join(ROOT, 'src/audio.js'), 'ut
 const appJs = stripModule(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8'));
 
 let inlinedCount = 0;
-dataJs = dataJs.replace(/portrait:\s*'assets\/portraits\/([a-z0-9_-]+\.webp)'/g, (match, filename) => {
+dataJs = dataJs.replace(/portrait:\s*'assets\/portraits\/([a-z0-9_-]+\.webp)(?:\?[^']*)?'/g, (match, filename) => {
   const fullPath = path.join(ROOT, 'assets/portraits', filename);
   const b64 = fs.readFileSync(fullPath).toString('base64');
   inlinedCount += 1;
@@ -31,8 +31,8 @@ dataJs = dataJs.replace(/portrait:\s*'assets\/portraits\/([a-z0-9_-]+\.webp)'/g,
 const bundledJs = `(() => {\n${dataJs}\n\n${foilJs}\n\n${hwJs}\n\n${audioJs}\n\n${appJs}\n})();`;
 
 html = html
-  .replace('<link rel="stylesheet" href="styles.css" />', () => `<style>\n${css}\n</style>`)
-  .replace('<script type="module" src="src/app.js"></script>', () => `<script>\n${bundledJs}\n</script>`);
+  .replace(/<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?" \/>/, () => `<style>\n${css}\n</style>`)
+  .replace(/<script type="module" src="src\/app\.js(?:\?[^"]*)?"><\/script>/, () => `<script>\n${bundledJs}\n</script>`);
 
 const outPath = path.join(DIST, 'grandmaster-cards-standalone.html');
 fs.writeFileSync(outPath, html, 'utf8');

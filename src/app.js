@@ -1,7 +1,7 @@
-import { GRANDMASTERS, FOIL_GLYPHS, UI_COPY } from './data.js';
-import { CurvedDeckRenderer } from './foil-shader.js';
-import { HandwritingReveal } from './handwriting.js';
-import { TactileAudio } from './audio.js';
+import { GRANDMASTERS, FOIL_GLYPHS, UI_COPY } from './data.js?v=2';
+import { CurvedDeckRenderer } from './foil-shader.js?v=2';
+import { HandwritingReveal } from './handwriting.js?v=2';
+import { TactileAudio } from './audio.js?v=2';
 
 const N = GRANDMASTERS.length;
 const mod = (i, n) => ((i % n) + n) % n;
